@@ -33,44 +33,65 @@ class TelegramBot
             && in_array($event, (array) $this->settings->get('telegram.events', array_keys(self::EVENTS)), true);
     }
 
-    /** Send to the saved group (or the given token/chat while testing). */
-    public function send(string $html, ?string $token = null, ?string $chatId = null): void
+    /** Alert destinations: the saved group plus the owner's personal chat, when set. */
+    private function chatIds(?string $only = null): array
     {
-        $token ??= (string) $this->settings->get('telegram.bot_token');
-        $chatId ??= (string) $this->settings->get('telegram.chat_id');
-        if (! self::validToken($token) || $chatId === '') {
-            throw new RuntimeException('Telegram bot token or group is not set.');
+        if ($only !== null && $only !== '') {
+            return [$only];
         }
 
-        $response = $this->call($token, fn () => Http::timeout(15)->connectTimeout(5)->asForm()->post('https://api.telegram.org/bot'.$token.'/sendMessage', [
-            'chat_id' => $chatId,
-            'text' => $html,
-            'parse_mode' => 'HTML',
-            'disable_web_page_preview' => 'true',
-        ]));
-        if (! $response->successful() || ! $response->json('ok')) {
-            throw new RuntimeException('Telegram said: '.($response->json('description') ?: 'HTTP '.$response->status()));
+        return array_values(array_unique(array_filter([
+            (string) $this->settings->get('telegram.chat_id'),
+            (string) $this->settings->get('telegram.personal_chat_id'),
+        ])));
+    }
+
+    /** Post to every destination; one failing chat must not block the other. */
+    private function post(string $token, string $endpoint, array $payload, ?string $onlyChatId = null): void
+    {
+        $chatIds = $this->chatIds($onlyChatId);
+        if (! self::validToken($token) || $chatIds === []) {
+            throw new RuntimeException('Telegram bot token or group is not set.');
+        }
+        $error = null;
+        foreach ($chatIds as $chatId) {
+            try {
+                $response = $this->call($token, fn () => Http::timeout(15)->connectTimeout(5)->asForm()->post(
+                    'https://api.telegram.org/bot'.$token.'/'.$endpoint,
+                    ['chat_id' => $chatId] + $payload,
+                ));
+                if (! $response->successful() || ! $response->json('ok')) {
+                    throw new RuntimeException('Telegram said: '.($response->json('description') ?: 'HTTP '.$response->status()));
+                }
+            } catch (Throwable $e) {
+                $error ??= $e;
+            }
+        }
+        if ($error) {
+            throw $error;
         }
     }
 
-    /** Send a photo with the alert as its caption (same group/token rules as send()). */
+    /** Send to the saved group + personal chat (or the given token/chat while testing). */
+    public function send(string $html, ?string $token = null, ?string $chatId = null): void
+    {
+        $token ??= (string) $this->settings->get('telegram.bot_token');
+        $this->post($token, 'sendMessage', [
+            'text' => $html,
+            'parse_mode' => 'HTML',
+            'disable_web_page_preview' => 'true',
+        ], $chatId);
+    }
+
+    /** Send a photo with the alert as its caption (same destinations as send()). */
     public function sendPhoto(string $photoUrl, string $captionHtml): void
     {
         $token = (string) $this->settings->get('telegram.bot_token');
-        $chatId = (string) $this->settings->get('telegram.chat_id');
-        if (! self::validToken($token) || $chatId === '') {
-            throw new RuntimeException('Telegram bot token or group is not set.');
-        }
-
-        $response = $this->call($token, fn () => Http::timeout(15)->connectTimeout(5)->asForm()->post('https://api.telegram.org/bot'.$token.'/sendPhoto', [
-            'chat_id' => $chatId,
+        $this->post($token, 'sendPhoto', [
             'photo' => $photoUrl,
             'caption' => $captionHtml,
             'parse_mode' => 'HTML',
-        ]));
-        if (! $response->successful() || ! $response->json('ok')) {
-            throw new RuntimeException('Telegram said: '.($response->json('description') ?: 'HTTP '.$response->status()));
-        }
+        ]);
     }
 
     /**
