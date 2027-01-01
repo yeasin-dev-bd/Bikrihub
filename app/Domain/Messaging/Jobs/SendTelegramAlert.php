@@ -67,6 +67,7 @@ class SendTelegramAlert implements ShouldQueue
             'payment_received' => '💳 Payment received',
             'order_cancelled' => '❌ Order cancelled',
             'order_returned' => '↩️ Order '.$e($order->status->label()),
+            'delivery_update' => '🚚 Order '.$e($order->status->label()),
             default => '🛒 New order',
         };
 

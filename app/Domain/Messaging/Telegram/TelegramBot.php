@@ -21,6 +21,10 @@ class TelegramBot
         'payment_received' => 'Online payment received',
         'order_cancelled' => 'Order cancelled',
         'order_returned' => 'Order returned / delivery failed',
+        'delivery_update' => 'Delivery update',
+        'daily_report' => 'Daily report',
+        'website_down' => 'Website down',
+        'review_question' => 'Review / question',
     ];
 
     public function __construct(private SettingsRepository $settings) {}

@@ -13,7 +13,10 @@ use App\Domain\Cart\CartService;
 use App\Domain\Fraud\Listeners\AutoBlockReturners;
 use App\Domain\Landing\LandingOffers;
 use App\Domain\Messaging\Listeners\QueueOrderSms;
+use App\Domain\Messaging\Jobs\SendTelegramMessage;
 use App\Domain\Messaging\Listeners\QueueTelegramAlerts;
+use App\Domain\Questions\Models\ProductQuestion;
+use App\Domain\Reviews\Models\Review;
 use App\Domain\Orders\Events\OrderPlaced;
 use App\Domain\Orders\Events\OrderStatusChanged;
 use App\Domain\OrderSync\Listeners\QueueOrderSync;
@@ -107,6 +110,18 @@ class AppServiceProvider extends ServiceProvider
         foreach ([OrderPlaced::class, OrderStatusChanged::class, PaymentReceived::class] as $event) {
             Event::listen($event, [QueueTelegramAlerts::class, 'handle']);
         }
+
+        // New review / product question → Telegram "Review / Question" topic.
+        Review::created(fn (Review $r) => SendTelegramMessage::dispatch('review_question', SendTelegramMessage::template('⭐ New review', [
+            'Product' => $r->product?->name,
+            'Rating' => $r->rating.' / 5',
+            'Name' => $r->name ?? null,
+            'Review' => $r->body ?? $r->comment ?? null,
+        ]))->afterCommit());
+        ProductQuestion::created(fn (ProductQuestion $q) => SendTelegramMessage::dispatch('review_question', SendTelegramMessage::template('❓ New question', [
+            'Product' => $q->product?->name,
+            'Question' => $q->question,
+        ]))->afterCommit());
 
         // Send orders to the order management system (EcomDrive), if connected.
         foreach ([OrderPlaced::class, OrderStatusChanged::class, PaymentReceived::class] as $event) {

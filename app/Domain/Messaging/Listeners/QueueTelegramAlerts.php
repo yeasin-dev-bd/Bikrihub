@@ -18,6 +18,7 @@ class QueueTelegramAlerts
             $event instanceof PaymentReceived => 'payment_received',
             default => match ($event->to) {
                 OrderStatus::Cancelled => 'order_cancelled',
+                OrderStatus::Shipped, OrderStatus::Delivered, OrderStatus::PartialDelivered => 'delivery_update',
                 OrderStatus::Returning, OrderStatus::FailedDelivery => 'order_returned',
                 OrderStatus::Returned => $event->from === OrderStatus::Returning ? null : 'order_returned', // already alerted
                 default => null,

@@ -24,3 +24,6 @@ if (config('hellosquare.queue_via_cron')) {
 }
 Schedule::command('hellosquare:update --check --auto')
     ->dailyAt(sprintf('03:%02d', crc32((string) config('app.key')) % 60))->withoutOverlapping();
+
+// Nightly Telegram daily report (22:00 Asia/Dhaka).
+Schedule::command('hellosquare:telegram-daily-report')->dailyAt('22:00')->timezone('Asia/Dhaka')->withoutOverlapping();
