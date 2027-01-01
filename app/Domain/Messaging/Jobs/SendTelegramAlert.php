@@ -70,11 +70,10 @@ class SendTelegramAlert implements ShouldQueue
             default => '🛒 New order',
         };
 
-        // Yeasin's template: label line, tap-copy code block under it, one blank line.
+        // Yeasin's template: "Label : value" on one line, blank line between fields.
         $lines = ['<b>'.$title.'</b>', ''];
         $field = function (string $label, string $value) use (&$lines, $e) {
-            $lines[] = $label.':';
-            $lines[] = '<code>'.$e($value).'</code>';
+            $lines[] = $label.' : <code>'.$e($value).'</code>';
             $lines[] = '';
         };
 
@@ -98,7 +97,7 @@ class SendTelegramAlert implements ShouldQueue
                 $sku = $item->product?->sku
                     ?: ($item->sku && ! str_starts_with($item->sku, 'V-') ? $item->sku : null);
                 if ($sku) {
-                    $field('SKU', (string) $sku);
+                    $field('Sku', preg_replace('/^(\d+)-\d+$/', '$1', (string) $sku));
                 }
                 if ($item->variant_title) {
                     $field('Size', (string) $item->variant_title);

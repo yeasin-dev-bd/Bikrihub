@@ -121,7 +121,7 @@
                 <div class="col-span-2 lg:col-span-1 lg:pl-8">
                     <h1 class="text-[18px] leading-[1.2] font-medium text-[#232930] sm:text-[24px]">{{ $product->name }}</h1>
                     @if ($product->sku && ! str_starts_with($product->sku, 'P-') && ! str_starts_with($product->sku, 'V-'))
-                        <p class="mt-1.5 text-[13px] text-[#646464]">SKU: <span class="font-medium text-[#232930]">{{ $product->sku }}</span></p>
+                        <p class="mt-1.5 text-[13px] text-[#646464]">Sku : <span class="font-medium text-[#232930]">{{ preg_replace('/^(\d+)-\d+$/', '$1', $product->sku) }}</span></p>
                     @endif
                     @if ($showReviews && $product->review_count > 0)
                         <a href="#product-tabs" x-data x-on:click="$dispatch('show-tab', 'reviews')" class="mt-2 inline-flex items-center gap-2 text-[13px] text-[#646464] hover:text-accent">
