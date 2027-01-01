@@ -83,6 +83,9 @@ class SendTelegramAlert implements ShouldQueue
         $field('Order', '#'.$order->order_number);
         $field('Name', (string) $order->shipping_name);
         $field('Phone', (string) $order->shipping_phone);
+        if ($order->customer_email) {
+            $field('Email', (string) $order->customer_email);
+        }
         $address = trim(implode(', ', array_filter([
             $order->shipping_address,
             $order->thana_name,
