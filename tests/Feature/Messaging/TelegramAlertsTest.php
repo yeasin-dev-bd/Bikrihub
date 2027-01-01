@@ -41,8 +41,8 @@ it('builds an escaped order message', function () {
 
     expect($text)->toContain('New order')->toContain($order->order_number)
         ->toContain('Ayesha &amp; Co')->toContain('01712345675')->toContain('House 1, Dhaka')
-        ->toContain('Mustard &lt;Oil&gt;')->toContain('Qty: <code>2</code> × Price:')
-        ->toContain('Subtotal:')->toContain('Delivery:')->toContain('Total:')
+        ->toContain('Mustard &lt;Oil&gt;')->toContain("Qty:\n\n<code>2</code>")
+        ->toContain('Delivery:')->toContain('Total:')
         ->not->toContain('<Oil>')->toContain('Open order');
 });
 

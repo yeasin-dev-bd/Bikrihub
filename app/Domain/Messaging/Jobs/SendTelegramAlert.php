@@ -70,51 +70,56 @@ class SendTelegramAlert implements ShouldQueue
             default => '🛒 New order',
         };
 
-        $lines = ['<b>'.$title.'</b>', 'Order: <code>#'.$e($order->order_number).'</code>', ''];
-        $lines[] = '👤 <b>Customer</b>';
-        $lines[] = 'Name: <code>'.$e($order->shipping_name).'</code>';
-        $lines[] = 'Phone: <code>'.$e($order->shipping_phone).'</code>';
+        // Yeasin's template: label line, blank line, tap-copy code block, two blank lines.
+        $lines = ['<b>'.$title.'</b>', ''];
+        $field = function (string $label, string $value) use (&$lines, $e) {
+            $lines[] = $label.':';
+            $lines[] = '';
+            $lines[] = '<code>'.$e($value).'</code>';
+            $lines[] = '';
+            $lines[] = '';
+        };
+
+        $field('Order', '#'.$order->order_number);
+        $field('Name', (string) $order->shipping_name);
+        $field('Phone', (string) $order->shipping_phone);
         $address = trim(implode(', ', array_filter([
             $order->shipping_address,
             $order->thana_name,
             $order->district_name,
         ])));
         if ($address !== '') {
-            $lines[] = 'Address: <code>'.$e($address).'</code>';
+            $field('Address', $address);
         }
         if ($event === 'order_placed') {
-            $lines[] = '';
-            $lines[] = '📦 <b>Items</b>';
-            foreach ($order->items->take(10) as $index => $item) {
-                $lines[] = ($index + 1).'. <code>'.$e($item->name).'</code>';
-                if ($item->sku) {
-                    $lines[] = '  SKU: <code>'.$e($item->sku).'</code>';
+            foreach ($order->items->take(10) as $item) {
+                $field('Product', (string) $item->name);
+                $sku = $item->product?->sku
+                    ?: ($item->sku && ! str_starts_with($item->sku, 'V-') ? $item->sku : null);
+                if ($sku) {
+                    $field('SKU', (string) $sku);
                 }
                 if ($item->variant_title) {
-                    $lines[] = '  Size: <code>'.$e($item->variant_title).'</code>';
+                    $field('Size', (string) $item->variant_title);
                 }
-                $lines[] = '  Qty: <code>'.$item->quantity.'</code> × Price: <code>'.$e(Money::format($item->unit_price)).'</code> = <code>'.$e(Money::format($item->line_total)).'</code>';
+                $field('Qty', (string) $item->quantity);
+                $field('Price', Money::format($item->unit_price));
             }
             if ($order->items->count() > 10) {
                 $lines[] = '… '.($order->items->count() - 10).' more';
+                $lines[] = '';
+                $lines[] = '';
             }
             if ($order->customer_note) {
-                $lines[] = '';
-                $lines[] = '📝 Note: <code>'.$e(str($order->customer_note)->limit(200)).'</code>';
+                $field('Note', (string) str($order->customer_note)->limit(200));
             }
-            $lines[] = '';
-            $lines[] = '💰 <b>Payment</b>';
-            $lines[] = 'Subtotal: <code>'.$e(Money::format($order->subtotal)).'</code>';
             if ($order->discount_amount > 0) {
-                $lines[] = 'Discount: <code>-'.$e(Money::format($order->discount_amount)).'</code>';
+                $field('Discount', '-'.Money::format($order->discount_amount));
             }
-            $lines[] = 'Delivery: <code>'.$e(Money::format($order->delivery_charge)).'</code>';
-        } else {
-            $lines[] = '';
-            $lines[] = '💰 <b>Payment</b>';
+            $field('Delivery', Money::format($order->delivery_charge));
         }
-        $lines[] = 'Total: <code>'.$e(Money::format($event === 'payment_received' ? $order->paid_amount : $order->total)).'</code> ('.$e(strtoupper($order->payment_method)).')';
-        $lines[] = '';
+        $field('Total', Money::format($event === 'payment_received' ? $order->paid_amount : $order->total)
+            .' ('.strtoupper((string) $order->payment_method).')');
         $lines[] = '<a href="'.$e(url(admin_path('orders/'.$order->order_number))).'">Open order</a>';
 
         return implode("\n", $lines);
