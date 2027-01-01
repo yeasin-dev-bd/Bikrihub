@@ -30,7 +30,7 @@ class SendTelegramAlert implements ShouldQueue
         if (! $bot->enabled($this->event)) {
             return;
         }
-        $order = Order::query()->with('items')->find($this->orderId);
+        $order = Order::query()->with('items.product.primaryImage')->find($this->orderId);
         if (! $order) {
             return;
         }
@@ -40,7 +40,19 @@ class SendTelegramAlert implements ShouldQueue
         }
 
         try {
-            $bot->send(self::message($order, $this->event));
+            $text = self::message($order, $this->event);
+            $photo = $this->event === 'order_placed'
+                ? $order->items->first()?->product?->primaryImage?->url('card')
+                : null;
+            if ($photo && mb_strlen(strip_tags($text)) <= 1000) {
+                try {
+                    $bot->sendPhoto($photo, $text);
+                } catch (Throwable) {
+                    $bot->send($text); // photo trouble must not lose the alert
+                }
+            } else {
+                $bot->send($text);
+            }
         } catch (Throwable $e) {
             Log::warning('Telegram alert failed', ['order' => $order->order_number, 'event' => $this->event, 'error' => $e->getMessage()]);
             throw $e; // the queue retries
@@ -75,10 +87,13 @@ class SendTelegramAlert implements ShouldQueue
             $lines[] = '📦 <b>Items</b>';
             foreach ($order->items->take(10) as $index => $item) {
                 $lines[] = ($index + 1).'. <code>'.$e($item->name).'</code>';
-                if ($item->variant_title) {
-                    $lines[] = '    Size: <code>'.$e($item->variant_title).'</code>';
+                if ($item->sku) {
+                    $lines[] = '  SKU: <code>'.$e($item->sku).'</code>';
                 }
-                $lines[] = '    Qty: <code>'.$item->quantity.'</code> × Price: <code>'.$e(Money::format($item->unit_price)).'</code> = <code>'.$e(Money::format($item->line_total)).'</code>';
+                if ($item->variant_title) {
+                    $lines[] = '  Size: <code>'.$e($item->variant_title).'</code>';
+                }
+                $lines[] = '  Qty: <code>'.$item->quantity.'</code> × Price: <code>'.$e(Money::format($item->unit_price)).'</code> = <code>'.$e(Money::format($item->line_total)).'</code>';
             }
             if ($order->items->count() > 10) {
                 $lines[] = '… '.($order->items->count() - 10).' more';

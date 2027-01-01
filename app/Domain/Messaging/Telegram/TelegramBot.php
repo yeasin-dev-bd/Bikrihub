@@ -53,6 +53,26 @@ class TelegramBot
         }
     }
 
+    /** Send a photo with the alert as its caption (same group/token rules as send()). */
+    public function sendPhoto(string $photoUrl, string $captionHtml): void
+    {
+        $token = (string) $this->settings->get('telegram.bot_token');
+        $chatId = (string) $this->settings->get('telegram.chat_id');
+        if (! self::validToken($token) || $chatId === '') {
+            throw new RuntimeException('Telegram bot token or group is not set.');
+        }
+
+        $response = $this->call($token, fn () => Http::timeout(15)->connectTimeout(5)->asForm()->post('https://api.telegram.org/bot'.$token.'/sendPhoto', [
+            'chat_id' => $chatId,
+            'photo' => $photoUrl,
+            'caption' => $captionHtml,
+            'parse_mode' => 'HTML',
+        ]));
+        if (! $response->successful() || ! $response->json('ok')) {
+            throw new RuntimeException('Telegram said: '.($response->json('description') ?: 'HTTP '.$response->status()));
+        }
+    }
+
     /**
      * Groups and chats the bot has seen recently, so owners can pick one instead of hunting for an id.
      *
