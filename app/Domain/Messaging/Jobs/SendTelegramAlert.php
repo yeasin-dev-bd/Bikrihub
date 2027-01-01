@@ -73,7 +73,7 @@ class SendTelegramAlert implements ShouldQueue
         // Yeasin's template: "Label : value" on one line, blank line between fields.
         $lines = ['<b>'.$title.'</b>', ''];
         $field = function (string $label, string $value) use (&$lines, $e) {
-            $lines[] = $label.' : <code>'.$e($value).'</code>';
+            $lines[] = '<b>'.$e($label).'</b> : <code>'.$e($value).'</code>';
             $lines[] = '';
         };
 
