@@ -1,0 +1,103 @@
+# Changelog
+
+All notable changes are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+## [1.2.1] - 2026-12-22
+
+### Security
+- Updated the sign-in and encryption libraries to their fixed versions (dependency advisories).
+- The password-confirm and e-mail verification limits count on their own counters.
+
+## [1.2.0] - 2026-12-22
+
+### Added
+- Landing pages: "New landing page" is its own screen with the product chosen up front; the top bar takes the shop colour and can be recoloured or hidden per page; every block has font, text size, colours, alignment and an entry animation; new blocks Headline, Testimonials, Colours and sizes, Photo with text; six Bangla fonts (self-hosted).
+- A landing page designed by the owner's own AI: the admin writes a short prompt, the owner brings back one HTML file, the shop checks it, the owner fills the photo places, previews and publishes. The order form, product name and price always come from the shop.
+- Ad tracking reports every shop event to Meta, GA4 / Google Ads and TikTok from the browser and the server with one id: category and cart views, wishlist, option choice, lead (a valid phone number), delivery step, order placed, sign-up, contact taps, next to the existing page view, product view, search, add to cart, checkout, payment and purchase. Table in `docs/INTEGRATIONS.md`.
+- A list of money to give back (payments that arrived for cancelled or already paid orders), with a bell item.
+- The public demo admin is view-only: every screen can be opened, nothing can be changed. Demo data has a second landing page drawn from an own-AI design.
+- Generated price, delivery, coupon and stock combinations in the test suite.
+
+### Fixed
+- The landing page order form did not work in a browser since 1.1.0: totals did not follow the quantity and the typed name, phone and address did not reach the server. Update if you use landing pages.
+- Online payments: repeated gateway notices, late confirmations and an unreachable gateway no longer mark a real payment as failed or count it twice; unpaid orders are cancelled by status.
+- A landing order form keeps working while its page is being edited.
+- A booked courier parcel is never lost when the order update fails.
+- Request limits: every limited page counted on one shared counter per visitor, so a shopper who browsed quickly (or several shoppers behind one mobile network address) could be shown "Too many attempts" on the thank-you or payment page after a real order. Each route now has its own counter; thank-you and payment pages allow 60 a minute.
+- Bangla shop: the order button, pre-order texts and sign-in links on checkout and landing order forms were shown in English.
+
+### Security
+- Staff change their own e-mail and password only on the Profile page; "Forgot password" gives no hints and cannot be flooded.
+- An own-AI landing design is checked against an allow-list, cannot load anything from another site, cannot cover or restyle the order form, is sealed when saved and is limited in size; see `docs/DECISIONS.md` D-064.
+
+## [1.1.1] - 2026-12-15
+
+### Security
+- Laravel 13.47: fixes six medium advisories (query operator injection in `whereRelation()`/`wherePivot()`/`whereNot()`, `X-Forwarded-Prefix` URL and password-reset link injection behind trusted proxies, memory use in validation messages).
+
+### Fixed
+- Automated tests run on a fresh copy (the add-ons folder is now part of the repository, empty).
+
+## [1.1.0] - 2026-12-15
+
+### Added
+- New storefront layout familiar to Bangladeshi shoppers: centred search, dark category bar with dropdowns, slider + side banner, featured categories, top-selling cards, category carousels, load-more grid, customer reviews, 5-column footer, floating cart, orange mobile bottom bar with search and menu.
+- One-click "Add To Cart" / "Buy now" on product cards (server-priced), Offer Zone page (`/shop?offers=1`).
+- `php artisan hellosquare:demo-fill` (demo mode only): many products, orders and reviews for load tests.
+- Fuller demo: 29 products in 11 categories with sub-categories, lifestyle banners, all CC0 photos.
+
+### Changed
+- Licence is now GNU AGPL-3.0-only with the "Powered by HelloSquare" credit as an additional term (`LICENSE`, `NOTICE`); new `TRADEMARKS.md` and Contributor Licence Agreement (`CLA.md`).
+- Default colours #0d5652 (brand) and #f2852a (accent); Open Sans for Latin text (self-hosted).
+
+### Fixed
+- Structured data (JSON-LD) on every page was broken: Blade compiled `'@context'` as a directive.
+- Buttons, menus and carousels did nothing on pages without a Livewire component (Alpine was not loaded).
+
+### Added
+- Demo store uses real public-domain photos for products, and seeds 6 home banners (`database/seeders/Demo/photos/CREDITS.md`).
+- Browser tests can run against a live demo site (`E2E_URL`, `E2E_ADMIN_PATH`, `E2E_STAFF_PASSWORD`).
+
+### Fixed
+- Docs: after editing `.env`, PHP-FPM must be reloaded (OPcache keeps the old settings).
+
+## [1.0.1] - 2026-12-01
+Verified on a real 1 GB Debian 12 server (Alibaba Cloud).
+
+### Added
+- Step-by-step Alibaba Cloud guide (`docs/guides/ALIBABA_CLOUD.md`), tested on a real 1 GB Debian 12 server.
+- Unattended installs: `HELLOSQUARE_ADMIN_PASSWORD` sets the first Super Admin's password without a prompt.
+
+### Fixed
+- Installer stopped at the database step on Debian 12: generating the random database password broke under `pipefail`.
+- Installer now sets `umask 022` and readable apt keyrings (a strict umask caused "NO_PUBKEY" for Node.js packages).
+- `scripts/deploy.sh` can update from a private GitHub repository: the installer gives the shop user a copy of the read-only deploy key.
+
+## [1.0.0] - 2026-12-11
+First release: a complete, tested shop for Bangladeshi online businesses.
+
+### Added
+- One-command server installer for Debian 12/13 (`scripts/install.sh`), safe update script with automatic backup and maintenance page (`scripts/deploy.sh`), nightly backups (`scripts/backup.sh`).
+- Beginner guides: installation, configuration, integrations, Cloudflare, deployment, backup, troubleshooting.
+- Every integration (pixels, AI, payments, couriers, SMS) can be set from `.env` or the admin panel; no shop data is built in.
+- Content-Security-Policy, `hellosquare:benchmark`, page query budgets, performance guide and load-test script.
+- "You may also like" based on products bought together; optional AI shopping assistant (Claude or any OpenAI-compatible provider) grounded in the shop's own catalogue.
+- Product reviews with photos, verified-purchase badges, moderation and shop replies; star ratings on product cards.
+- Information pages with starter templates, footer menus, home page banners, Storefront settings.
+- SEO: dynamic robots.txt, sitemap.xml, Meta/Google product catalogue feed.
+- Customer order tracking page.
+- Ad & analytics tracking: Meta Pixel + Conversions API, GA4, Google Ads, GTM, TikTok Pixel + Events API, Microsoft Clarity, with deduplicated event IDs, a server-side event log with resend, and an optional cookie consent banner.
+- Laravel 13 skeleton with Livewire 4, Spatie Permission, Fortify, Pest 4, Larastan.
+- Phase 1 documentation: architecture, implementation plan, decisions, risks, integration research.
+- HelloSquare License (MIT with Attribution), README, CONTRIBUTING, SECURITY.
+- Admin panel foundation: staff login with optional 2FA, employees, dynamic roles & permissions, business settings, audit log.
+- `hellosquare:install`, `hellosquare:doctor`, `hellosquare:sync-permissions` commands.
+- Catalog with variations and fixed bundles, inventory ledger, WebP images, Bangla storefront with search.
+- SMS notifications for order updates in Bangla or English, with templates, toggles and retry-safe sending.
+- Online payments: bKash, SSLCommerz, aamarPay and manual Send Money, with server-side verification, reconciliation and refunds.
+- Courier integration: Steadfast and Pathao booking, tracking and webhooks; automatic order status updates.
+- Fake-order protection: risk scoring, Steadfast official fraud score, SMS OTP, blocklist, fraud rules admin, data retention pruning.
+- Landing page builder with offer prices, combo and quantity-tier offers, coupons and a shared pricing engine.
+- Cart, mobile one-page COD checkout, incomplete checkout capture, order management, phone orders, invoices, customers, delivery zones for all 64 districts.
