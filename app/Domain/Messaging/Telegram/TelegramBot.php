@@ -47,7 +47,7 @@ class TelegramBot
     }
 
     /** Post to every destination; one failing chat must not block the other. */
-    private function post(string $token, string $endpoint, array $payload, ?string $onlyChatId = null): void
+    private function post(string $token, string $endpoint, array $payload, ?string $onlyChatId = null, ?string $event = null): void
     {
         $chatIds = $this->chatIds($onlyChatId);
         if (! self::validToken($token) || $chatIds === []) {
@@ -55,10 +55,14 @@ class TelegramBot
         }
         $error = null;
         foreach ($chatIds as $chatId) {
+            // Group alerts go to their forum topic; the personal chat has none.
+            $thread = $event && $chatId === (string) $this->settings->get('telegram.chat_id')
+                ? $this->settings->get('telegram.topics.'.$event)
+                : null;
             try {
                 $response = $this->call($token, fn () => Http::timeout(15)->connectTimeout(5)->asForm()->post(
                     'https://api.telegram.org/bot'.$token.'/'.$endpoint,
-                    ['chat_id' => $chatId] + $payload,
+                    ['chat_id' => $chatId] + ($thread ? ['message_thread_id' => (int) $thread] : []) + $payload,
                 ));
                 if (! $response->successful() || ! $response->json('ok')) {
                     throw new RuntimeException('Telegram said: '.($response->json('description') ?: 'HTTP '.$response->status()));
@@ -73,25 +77,25 @@ class TelegramBot
     }
 
     /** Send to the saved group + personal chat (or the given token/chat while testing). */
-    public function send(string $html, ?string $token = null, ?string $chatId = null): void
+    public function send(string $html, ?string $token = null, ?string $chatId = null, ?string $event = null): void
     {
         $token ??= (string) $this->settings->get('telegram.bot_token');
         $this->post($token, 'sendMessage', [
             'text' => $html,
             'parse_mode' => 'HTML',
             'disable_web_page_preview' => 'true',
-        ], $chatId);
+        ], $chatId, $event);
     }
 
     /** Send a photo with the alert as its caption (same destinations as send()). */
-    public function sendPhoto(string $photoUrl, string $captionHtml): void
+    public function sendPhoto(string $photoUrl, string $captionHtml, ?string $event = null): void
     {
         $token = (string) $this->settings->get('telegram.bot_token');
         $this->post($token, 'sendPhoto', [
             'photo' => $photoUrl,
             'caption' => $captionHtml,
             'parse_mode' => 'HTML',
-        ]);
+        ], null, $event);
     }
 
     /**

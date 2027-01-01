@@ -46,12 +46,12 @@ class SendTelegramAlert implements ShouldQueue
                 : null;
             if ($photo && mb_strlen(strip_tags($text)) <= 1000) {
                 try {
-                    $bot->sendPhoto($photo, $text);
+                    $bot->sendPhoto($photo, $text, $this->event);
                 } catch (Throwable) {
-                    $bot->send($text); // photo trouble must not lose the alert
+                    $bot->send($text, event: $this->event); // photo trouble must not lose the alert
                 }
             } else {
-                $bot->send($text);
+                $bot->send($text, event: $this->event);
             }
         } catch (Throwable $e) {
             Log::warning('Telegram alert failed', ['order' => $order->order_number, 'event' => $this->event, 'error' => $e->getMessage()]);
