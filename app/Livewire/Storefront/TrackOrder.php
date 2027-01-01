@@ -59,7 +59,7 @@ class TrackOrder extends Component
     public function find(OtpService $otp): void
     {
         $this->validate([
-            'orderNumber' => ['required', 'string', 'max:30'],
+            'orderNumber' => ['nullable', 'string', 'max:30'],
             'phone' => ['required', 'string', 'max:20'],
         ], attributes: ['orderNumber' => __('order number'), 'phone' => __('mobile number')]);
 
@@ -73,12 +73,15 @@ class TrackOrder extends Component
         }
 
         $phone = Phone::normalize($this->phone);
-        $order = $phone ? Order::query()->where('order_number', $number)->where('shipping_phone', $phone)->first(['id', 'shipping_phone']) : null;
+        // Order ID optional: phone alone finds the customer's latest order.
+        $order = $phone ? Order::query()->where('shipping_phone', $phone)
+            ->when($number !== '', fn ($q) => $q->where('order_number', $number))
+            ->latest('id')->first(['id', 'shipping_phone']) : null;
 
         if (! $order) {
             RateLimiter::hit($ipKey, 600);
             RateLimiter::hit($orderKey, 600);
-            $this->addError('orderNumber', __('We could not find an order with this number and mobile number.'));
+            $this->addError('orderNumber', __('We could not find an order with this mobile number.'));
 
             return;
         }

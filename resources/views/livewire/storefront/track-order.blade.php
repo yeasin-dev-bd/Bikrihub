@@ -5,10 +5,10 @@
 @endphp
 <div class="mt-6">
     @if ($stage === 'form')
-        <p class="text-stone-600">{{ __('Enter your order number and the mobile number you ordered with.') }}</p>
+        <p class="text-stone-600">{{ __('Enter the mobile number you ordered with. Order number is optional.') }}</p>
         <form wire:submit="find" class="mt-5 grid gap-4 rounded-2xl border border-stone-200 p-4 sm:grid-cols-2 sm:p-6">
             <div>
-                <label for="tr-order" class="hs-label">{{ __('Order number') }}</label>
+                <label for="tr-order" class="hs-label">{{ __('Order number (optional)') }}</label>
                 <input id="tr-order" type="text" wire:model="orderNumber" autocomplete="off" autocapitalize="characters" class="hs-input font-mono uppercase" placeholder="HS-XXXXXXXX">
                 @error('orderNumber')<p class="hs-error">{{ $message }}</p>@enderror
             </div>
