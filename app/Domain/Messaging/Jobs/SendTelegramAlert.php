@@ -70,13 +70,11 @@ class SendTelegramAlert implements ShouldQueue
             default => '🛒 New order',
         };
 
-        // Yeasin's template: label line, blank line, tap-copy code block, two blank lines.
+        // Yeasin's template: label line, tap-copy code block under it, one blank line.
         $lines = ['<b>'.$title.'</b>', ''];
         $field = function (string $label, string $value) use (&$lines, $e) {
             $lines[] = $label.':';
-            $lines[] = '';
             $lines[] = '<code>'.$e($value).'</code>';
-            $lines[] = '';
             $lines[] = '';
         };
 
@@ -110,7 +108,6 @@ class SendTelegramAlert implements ShouldQueue
             }
             if ($order->items->count() > 10) {
                 $lines[] = '… '.($order->items->count() - 10).' more';
-                $lines[] = '';
                 $lines[] = '';
             }
             if ($order->customer_note) {
