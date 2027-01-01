@@ -4,7 +4,11 @@ namespace App\Livewire\Storefront;
 
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
+use App\Domain\Messaging\Jobs\SendTelegramMessage;
+use App\Domain\Orders\Enums\OrderStatus;
 use App\Domain\Orders\Models\Order;
+use App\Domain\Support\Money;
+use Illuminate\Support\Facades\Cache;
 use App\Domain\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +38,9 @@ class TrackOrder extends Component
 
     #[Locked]
     public ?string $demoCode = null;
+
+    #[Locked]
+    public bool $cancelRequested = false;
 
     public function mount(): void
     {
@@ -114,9 +121,37 @@ class TrackOrder extends Component
         $this->demoCode = null;
     }
 
+    /** Customer asks to cancel: staff get a Telegram request; nothing cancels by itself. */
+    public function requestCancel(): void
+    {
+        if ($this->stage !== 'result' || ! $this->orderId || $this->cancelRequested) {
+            return;
+        }
+        $order = Order::query()->with('items')->findOrFail($this->orderId);
+        if (! in_array($order->status, [OrderStatus::Pending, OrderStatus::PaymentPending, OrderStatus::Confirmed, OrderStatus::ReadyToShip, OrderStatus::OnHold, OrderStatus::NoAnswer], true)) {
+            return;
+        }
+        if (! Cache::add('cancel-request:'.$order->id, true, now()->addDay())) {
+            $this->cancelRequested = true;
+
+            return;
+        }
+        $item = $order->items->first();
+        SendTelegramMessage::dispatch('order_cancelled', SendTelegramMessage::template('❌ Cancel request', [
+            'Order' => '#'.$order->order_number,
+            'Name' => $order->shipping_name,
+            'Phone' => $order->shipping_phone,
+            'Product' => $item?->name,
+            'Size' => $item?->variant_title,
+            'Total' => Money::format($order->total),
+            'Status' => $order->status->label(),
+        ]));
+        $this->cancelRequested = true;
+    }
+
     public function startOver(): void
     {
-        $this->reset('orderNumber', 'phone', 'code', 'stage', 'orderId', 'demoCode');
+        $this->reset('orderNumber', 'phone', 'code', 'stage', 'orderId', 'demoCode', 'cancelRequested');
     }
 
     public function render(): View
