@@ -58,48 +58,47 @@ class SendTelegramAlert implements ShouldQueue
             default => '🛒 New order',
         };
 
-        $lines = ['<b>'.$title.'</b>', 'Order: <b>#'.$e($order->order_number).'</b>', ''];
+        $lines = ['<b>'.$title.'</b>', 'Order: <code>#'.$e($order->order_number).'</code>', ''];
         $lines[] = '👤 <b>Customer</b>';
-        $lines[] = 'Name: '.$e($order->shipping_name);
-        $lines[] = 'Phone: '.$e($order->shipping_phone);
+        $lines[] = 'Name: <code>'.$e($order->shipping_name).'</code>';
+        $lines[] = 'Phone: <code>'.$e($order->shipping_phone).'</code>';
         $address = trim(implode(', ', array_filter([
             $order->shipping_address,
             $order->thana_name,
             $order->district_name,
         ])));
         if ($address !== '') {
-            $lines[] = 'Address: '.$e($address);
+            $lines[] = 'Address: <code>'.$e($address).'</code>';
         }
         if ($event === 'order_placed') {
             $lines[] = '';
             $lines[] = '📦 <b>Items</b>';
             foreach ($order->items->take(10) as $index => $item) {
-                $lines[] = ($index + 1).'. '.$e($item->name);
+                $lines[] = ($index + 1).'. <code>'.$e($item->name).'</code>';
                 if ($item->variant_title) {
-                    $lines[] = '    Size: <b>'.$e($item->variant_title).'</b>';
+                    $lines[] = '    Size: <code>'.$e($item->variant_title).'</code>';
                 }
-                $lines[] = '    Qty: '.$item->quantity.' × '.$e(Money::format($item->unit_price))
-                    .' = '.$e(Money::format($item->line_total));
+                $lines[] = '    Qty: <code>'.$item->quantity.'</code> × Price: <code>'.$e(Money::format($item->unit_price)).'</code> = <code>'.$e(Money::format($item->line_total)).'</code>';
             }
             if ($order->items->count() > 10) {
                 $lines[] = '… '.($order->items->count() - 10).' more';
             }
             if ($order->customer_note) {
                 $lines[] = '';
-                $lines[] = '📝 Note: '.$e(str($order->customer_note)->limit(200));
+                $lines[] = '📝 Note: <code>'.$e(str($order->customer_note)->limit(200)).'</code>';
             }
             $lines[] = '';
             $lines[] = '💰 <b>Payment</b>';
-            $lines[] = 'Subtotal: '.$e(Money::format($order->subtotal));
+            $lines[] = 'Subtotal: <code>'.$e(Money::format($order->subtotal)).'</code>';
             if ($order->discount_amount > 0) {
-                $lines[] = 'Discount: -'.$e(Money::format($order->discount_amount));
+                $lines[] = 'Discount: <code>-'.$e(Money::format($order->discount_amount)).'</code>';
             }
-            $lines[] = 'Delivery: '.$e(Money::format($order->delivery_charge));
+            $lines[] = 'Delivery: <code>'.$e(Money::format($order->delivery_charge)).'</code>';
         } else {
             $lines[] = '';
             $lines[] = '💰 <b>Payment</b>';
         }
-        $lines[] = 'Total: <b>'.$e(Money::format($event === 'payment_received' ? $order->paid_amount : $order->total)).'</b> ('.$e(strtoupper($order->payment_method)).')';
+        $lines[] = 'Total: <code>'.$e(Money::format($event === 'payment_received' ? $order->paid_amount : $order->total)).'</code> ('.$e(strtoupper($order->payment_method)).')';
         $lines[] = '';
         $lines[] = '<a href="'.$e(url(admin_path('orders/'.$order->order_number))).'">Open order</a>';
 
