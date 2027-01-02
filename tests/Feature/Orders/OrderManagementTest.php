@@ -260,22 +260,22 @@ it('says so on the row when no courier answers, and keeps the check to permitted
         ->call('checkCourier', $order->id)->assertForbidden();
 });
 
-it('shows separate full-width status buttons below, no status dropdown', function () {
+it('shows fixed side-by-side status buttons below info card, no status dropdown', function () {
     $order = placeTestOrder($this->product);
 
     Livewire::actingAs(staff(Role::Sales))->test(Show::class, ['order' => $order])
-        ->assertSee('Confirm order')
-        ->assertSee('Cancel order')
-        ->assertSee('width:100%;justify-content:center', false)
+        ->assertSeeInOrder(['Confirm', 'Ready', 'Shipped', 'Delivered', 'Paid', 'Cancel', 'Return'])
+        ->assertDontSee('width:100%;justify-content:center', false)
         ->assertDontSee('hsSelMenu', false)
         ->assertDontSee('Change to');
 });
 
 
-it('puts Mark as paid immediately after Mark delivered in the button stack', function () {
+it('shows the fixed status button row with Paid after Delivered and one Activity', function () {
     $order = placeTestOrder($this->product);
     $order->forceFill(['status' => 'shipped'])->save();
 
     Livewire::actingAs(staff(Role::Sales))->test(Show::class, ['order' => $order->fresh()])
-        ->assertSeeInOrder(['Mark delivered', 'Mark as paid']);
+        ->assertSeeInOrder(['Delivered', 'Paid', 'Cancel', 'Return']);
+    expect(substr_count(Livewire::actingAs(staff(Role::Sales))->test(Show::class, ['order' => $order->fresh()])->html(), 'aria-label="Activity"'))->toBe(1);
 });
