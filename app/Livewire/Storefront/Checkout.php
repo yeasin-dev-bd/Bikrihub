@@ -10,6 +10,7 @@ use App\Domain\Checkout\Data\OrderRequest;
 use App\Domain\Checkout\IncompleteCheckoutRecorder;
 use App\Domain\Checkout\OrderLimits;
 use App\Domain\Customers\CustomerAccounts;
+use App\Domain\Customers\Models\Customer;
 use App\Domain\Orders\Enums\OrderStatus;
 use App\Domain\Orders\Models\Order;
 use App\Domain\Payments\Gateways\PaymentException;
@@ -390,6 +391,7 @@ class Checkout extends Component
         }
 
         $cart->clear();
+        $this->saveToProfile();
 
         // The server decides whether the order waits for payment (PlaceOrder may also require it).
         if ($awaitingPayment || $order->is_preorder || $order->status === OrderStatus::PaymentPending) {
@@ -398,6 +400,37 @@ class Checkout extends Component
             return;
         }
         $this->redirectRoute('orders.thanks', ['order' => $order->order_number, 'key' => $order->tracking_key]);
+    }
+
+    /** Signed-in shopper: keep phone + delivery address on the profile/address book for next time. */
+    private function saveToProfile(): void
+    {
+        try {
+            $me = app(CustomerAccounts::class)->current();
+            if (! $me) {
+                return;
+            }
+            $phone = Phone::normalize($this->phone);
+            if ($phone && $me->phone !== $phone
+                && ! Customer::query()->where('phone', $phone)->whereKeyNot($me->id)->exists()) {
+                $me->phone = $phone;
+            }
+            if (! $me->name && trim($this->name) !== '') {
+                $me->name = trim($this->name);
+            }
+            $me->save();
+            $exists = $me->addresses()->where('address', trim($this->address))
+                ->where('district_id', $this->districtId)->where('thana_id', $this->thanaId)->exists();
+            if (! $exists) {
+                $me->addresses()->create([
+                    'label' => 'Home', 'name' => trim($this->name), 'phone' => $phone ?: $this->phone,
+                    'address' => trim($this->address), 'district_id' => $this->districtId,
+                    'thana_id' => $this->thanaId, 'is_default' => ! $me->addresses()->where('is_default', true)->exists(),
+                ]);
+            }
+        } catch (\Throwable) {
+            // The order is placed; profile saving must never break checkout.
+        }
     }
 
     /** Browser identifiers kept with the order for server-side ad tracking (Phase 10). */

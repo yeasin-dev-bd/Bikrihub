@@ -3,6 +3,7 @@
 use App\Http\Controllers\AddonAssetController;
 use App\Http\Middleware\CaptureUtm;
 use App\Http\Middleware\CountStoreVisit;
+use App\Http\Middleware\EnsureProfileComplete;
 use App\Http\Middleware\EnsureStaffIsActive;
 use App\Http\Middleware\KeepCustomerSignedIn;
 use App\Http\Middleware\PublicDemoLock;
@@ -45,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [SetupMode::class], append: [SecurityHeaders::class, PublicDemoLock::class, ShopClosed::class, CaptureUtm::class, TrackingCookies::class, KeepCustomerSignedIn::class, CountStoreVisit::class]);
+        $middleware->web(prepend: [SetupMode::class], append: [SecurityHeaders::class, PublicDemoLock::class, ShopClosed::class, CaptureUtm::class, TrackingCookies::class, KeepCustomerSignedIn::class, EnsureProfileComplete::class, CountStoreVisit::class]);
 
         // The update screen keeps reading progress while the shop shows "back soon".
         $middleware->preventRequestsDuringMaintenance(except: ['.well-known/hellosquare/update']);

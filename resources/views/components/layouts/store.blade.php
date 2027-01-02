@@ -146,7 +146,9 @@
                 <x-icon name="map-pin" class="size-6" />{{ __('Track Order') }}
             </a>
             <a href="{{ route('account') }}" class="hidden flex-col items-center gap-1 text-[14px] text-[#232930] hover:text-accent lg:flex">
-                <x-icon name="user" class="size-6" />{{ auth('customer')->check() ? __('Account') : __('Sign In') }}
+                @php $me = auth('customer')->user(); @endphp
+                @if ($me && $me->avatarUrl())<img src="{{ $me->avatarUrl() }}" alt="" class="size-6 rounded-full object-cover">@elseif ($me)<span class="grid size-6 place-items-center rounded-full bg-accent text-[10px] font-bold text-white">{{ $me->initials() }}</span>@else<x-icon name="user" class="size-6" />@endif
+                <span class="max-w-24 truncate">{{ $me ? (\Illuminate\Support\Str::before(trim((string) $me->name), ' ') ?: __('Account')) : __('Sign In') }}</span>
             </a>
             <a href="{{ route('wishlist') }}" x-data class="hidden flex-col items-center gap-1 text-[14px] text-[#232930] hover:text-accent lg:flex">
                 <span class="relative">
@@ -239,11 +241,12 @@
             {{-- Greeting card --}}
             @php $signedIn = auth('customer')->check(); @endphp
             <div class="mb-4 flex h-16 items-center gap-3 rounded-[11px] bg-accent p-3">
-                <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#cfe3f7]" aria-hidden="true">
-                    <svg viewBox="0 0 40 40" class="size-10"><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 38c1.5-8 7-12 14-12s12.5 4 14 12z" fill="#fff"/></svg>
+                <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#cfe3f7] text-[13px] font-bold text-accent" aria-hidden="true">
+                    @php $me = auth('customer')->user(); @endphp
+                    @if ($me && $me->avatarUrl())<img src="{{ $me->avatarUrl() }}" alt="" class="size-10 object-cover">@elseif ($me){{ $me->initials() }}@else<svg viewBox="0 0 40 40" class="size-10"><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 38c1.5-8 7-12 14-12s12.5 4 14 12z" fill="#fff"/></svg>@endif
                 </span>
                 <div class="min-w-0">
-                    <p class="truncate text-[15px] leading-[18px] font-medium text-white">{{ __('Hello there!') }}</p>
+                    <p class="truncate text-[15px] leading-[18px] font-medium text-white">{{ $signedIn && auth('customer')->user()->name ? auth('customer')->user()->name : __('Hello there!') }}</p>
                     <a href="{{ route('account') }}" class="block text-[14px] leading-[17px] text-[#f8f8f8]">{{ $signedIn ? __('My account') : __('Sign in') }}</a>
                 </div>
             </div>
@@ -431,7 +434,7 @@
             @if ($showSearch)
             <li><button type="button" x-data x-on:click="$dispatch('open-search')" class="flex w-full flex-col items-center gap-0.5 pt-2 pb-1.5 uppercase"><x-icon name="search" class="size-[22px]" />{{ __('Search') }}</button></li>
             @endif
-            <li><a href="{{ route('account') }}" class="flex flex-col items-center gap-0.5 pt-2 pb-1.5"><x-icon name="user" class="size-[22px]" />{{ __('Account') }}</a></li>
+            <li><a href="{{ route('account') }}" class="flex flex-col items-center gap-0.5 pt-2 pb-1.5">@php $me = auth('customer')->user(); @endphp@if ($me && $me->avatarUrl())<img src="{{ $me->avatarUrl() }}" alt="" class="size-[22px] rounded-full object-cover">@else<x-icon name="user" class="size-[22px]" />@endif{{ $me && $me->name ? \Illuminate\Support\Str::before(trim($me->name), ' ') : __('Account') }}</a></li>
         </ul>
     </nav>
 @endif
