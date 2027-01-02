@@ -124,13 +124,16 @@
                     <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="{{ $order->status->chipClass() }}">{{ $order->status->label() }}</span><span class="chip {{ $payChip[0] }}">{{ $payChip[1] }}</span></span>
                 </div>
                 <p class="k">{{ $order->placed_at->format('j M Y, g:i a') }} · {{ $method }} · {{ $sourceLabel }}</p>
-                <div>
+                <div style="display:flex;flex-direction:column;gap:8px">
                     @foreach ($order->items as $item)
                         <div style="display:flex;justify-content:space-between;gap:12px" wire:key="info-item-{{ $item->id }}"><span class="v">{{ $item->name }}@if ($item->variant_title) ({{ $item->variant_title }})@endif ×{{ $item->quantity }}</span><span class="v">{{ Money::format($item->line_total) }}</span></div>
                     @endforeach
-                    <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Delivery</span><span class="v">{{ Money::format($order->delivery_charge) }}</span></div>
+                </div>
+                <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px">
+                    <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Selling price</span><span class="v">{{ Money::format($order->subtotal) }}</span></div>
+                    <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Delivery charge</span><span class="v">{{ Money::format($order->delivery_charge) }}</span></div>
                     @if ($order->discount_amount > 0)<div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Discount</span><span class="v">-{{ Money::format($order->discount_amount) }}</span></div>@endif
-                    <div style="display:flex;justify-content:space-between;gap:12px;font-size:16px"><b>Total</b><b>{{ Money::format($order->total) }}</b></div>
+                    <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;gap:12px;font-size:17px"><b>Total</b><b>{{ Money::format($order->total) }}</b></div>
                     @if ($due > 0)<div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Still due</span><b>{{ Money::format($due) }}</b></div>@endif
                 </div>
                 <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">

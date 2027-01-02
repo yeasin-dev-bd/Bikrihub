@@ -42,8 +42,11 @@ it('builds an escaped order message', function () {
     expect($text)->toContain('New order')->toContain($order->order_number)
         ->toContain('Ayesha &amp; Co')->toContain('01712345675')->toContain('House 1, Dhaka')
         ->toContain('Mustard &lt;Oil&gt;')->toContain('<b>Qty</b> : <code>2</code>')
-        ->toContain('<b>Delivery</b> :')->toContain('<b>Total</b> :')
+        ->toContain('<b>Selling Price</b> :')->toContain('<b>Delivery Charge</b> :')->toContain('<b>Total</b> :')
         ->not->toContain('<Oil>')->toContain('Open order');
+    // Price lines stay in order: Selling Price, then Delivery Charge, then Total.
+    expect(strpos($text, 'Selling Price'))->toBeLessThan(strpos($text, 'Delivery Charge'))
+        ->and(strpos($text, 'Delivery Charge'))->toBeLessThan(strpos($text, '<b>Total</b>'));
 });
 
 it('posts to the group when an order is placed, once', function () {

@@ -114,13 +114,18 @@ class SendTelegramAlert implements ShouldQueue
             if ($order->customer_note) {
                 $field('Note', (string) str($order->customer_note)->limit(200));
             }
-            if ($order->discount_amount > 0) {
-                $field('Discount', '-'.Money::format($order->discount_amount));
-            }
-            $field('Delivery', Money::format($order->delivery_charge));
         }
-        $field('Total', Money::format($event === 'payment_received' ? $order->paid_amount : $order->total)
+        // Price lines, always in this order: Selling Price, Delivery Charge, Total.
+        $field('Selling Price', Money::format($order->subtotal));
+        $field('Delivery Charge', Money::format($order->delivery_charge));
+        if ($order->discount_amount > 0) {
+            $field('Discount', '-'.Money::format($order->discount_amount));
+        }
+        $field('Total', Money::format($order->total)
             .' ('.strtoupper((string) $order->payment_method).')');
+        if ($event === 'payment_received') {
+            $field('Paid', Money::format($order->paid_amount));
+        }
         $lines[] = '<a href="'.$e(url(admin_path('orders/'.$order->order_number))).'">Open order</a>';
 
         return implode("\n", $lines);
