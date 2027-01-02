@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Domain\Customers\AvatarService;
 use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Customers\Models\Customer;
+use App\Domain\Messaging\NewUserAlert;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
@@ -47,6 +48,7 @@ class GoogleSignInController extends Controller
             $customer->name = mb_substr((string) $google->getName(), 0, 120) ?: null;
             $customer->email = mb_strtolower((string) $google->getEmail()) ?: null;
             $customer->save();
+            NewUserAlert::created($customer, 'Google');
         }
         // Profile picture from the Google account, once (never replaces a chosen one).
         try {

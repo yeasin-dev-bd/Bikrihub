@@ -5,6 +5,7 @@ namespace App\Livewire\Storefront;
 use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Customers\CustomerMerger;
 use App\Domain\Customers\Models\Customer;
+use App\Domain\Messaging\NewUserAlert;
 use App\Domain\Shipping\Models\District;
 use App\Domain\Shipping\Models\Thana;
 use App\Domain\Support\Phone;
@@ -78,6 +79,7 @@ class CompleteProfile extends Component
 
             return;
         }
+        $wasComplete = $customer->profileComplete();
         $this->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', function ($attr, $value, $fail) {
@@ -136,6 +138,15 @@ class CompleteProfile extends Component
                 'is_default' => (bool) $address->is_default,
             ])->save();
         });
+
+        if (! $wasComplete) {
+            NewUserAlert::profileCompleted(
+                $customer->fresh() ?? $customer,
+                District::query()->whereKey($this->districtId)->value('name'),
+                Thana::query()->whereKey($this->thanaId)->value('name'),
+                trim($this->address),
+            );
+        }
 
         $this->saved = true;
         $this->redirectRoute('account');

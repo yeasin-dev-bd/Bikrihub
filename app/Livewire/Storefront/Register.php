@@ -6,6 +6,7 @@ use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
+use App\Domain\Messaging\NewUserAlert;
 use App\Domain\Support\Phone;
 use App\Domain\Tracking\Tracking;
 use Illuminate\Contracts\View\View;
@@ -83,6 +84,7 @@ class Register extends Component
         }
 
         $customer = Customer::query()->firstOrNew(['phone' => Phone::normalize($this->phone)]);
+        $isNewAccount = ! $customer->exists || (! $customer->password && ! $customer->google_id);
         $customer->name = $customer->name ?: trim($this->name);
         if ($this->email !== '' && ! $customer->email) {
             $customer->email = $this->email;
@@ -90,6 +92,9 @@ class Register extends Component
         $customer->password = $this->password;
         $customer->phone_verified_at = now();
         $customer->save();
+        if ($isNewAccount) {
+            NewUserAlert::created($customer, 'Register');
+        }
 
         $accounts->signIn($customer);
         Tracking::nextPageEvent('CompleteRegistration', ['method' => 'phone']);

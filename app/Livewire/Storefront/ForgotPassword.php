@@ -6,6 +6,7 @@ use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Customers\Models\Customer;
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
+use App\Domain\Messaging\NewUserAlert;
 use App\Domain\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -58,10 +59,14 @@ class ForgotPassword extends Component
             return;
         }
         $customer = Customer::query()->firstOrNew(['phone' => Phone::normalize($this->phone)]);
+        $isNewAccount = ! $customer->exists || (! $customer->password && ! $customer->google_id);
         $customer->password = $this->password;
         $customer->phone_verified_at = now();
         $customer->setRememberToken(null); // signs out other devices that were "kept signed in"
         $customer->save();
+        if ($isNewAccount) {
+            NewUserAlert::created($customer, 'Register');
+        }
 
         $accounts->signIn($customer);
         $this->redirectRoute('account');

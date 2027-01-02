@@ -25,6 +25,7 @@ class TelegramBot
         'daily_report' => 'Daily report',
         'website_down' => 'Website down',
         'review_question' => 'Review / question',
+        'new_user' => 'New user',
     ];
 
     public function __construct(private SettingsRepository $settings) {}
