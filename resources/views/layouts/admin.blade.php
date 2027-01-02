@@ -11,6 +11,7 @@
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'admin.dashboard', 'can' => P::ViewDashboard],
             ['label' => 'Orders', 'icon' => 'cart', 'route' => 'admin.orders.index', 'match' => 'admin.orders.*', 'exclude' => 'admin.orders.delivery-status', 'can' => P::ManageOrders, 'badge' => 'pending'],
             ['label' => 'Delivery Status', 'route' => 'admin.orders.delivery-status', 'icon' => 'truck', 'can' => P::ManageOrders],
+            ['label' => 'Test orders', 'route' => 'admin.orders.test-orders', 'icon' => 'archive', 'can' => P::CreateOrders],
             ['label' => 'Fraud check', 'icon' => 'shield-check', 'route' => 'admin.customers.check', 'can' => P::CheckCourierRecords],
             ['label' => 'Products', 'icon' => 'package', 'route' => 'admin.products.index', 'match' => 'admin.products.*', 'can' => P::ManageProducts],
             ['label' => 'Categories', 'icon' => 'folder', 'route' => 'admin.categories.index', 'can' => P::ManageCategories],

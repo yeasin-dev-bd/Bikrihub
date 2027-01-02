@@ -51,6 +51,9 @@ Route::livewire('/categories', Admin\Categories\Index::class)
 
 // Orders & customers
 Route::livewire('/orders/delivery-status', Admin\Orders\DeliveryStatus::class)->middleware('can:'.P::ManageOrders->value)->name('orders.delivery-status');
+Route::livewire('/orders/test-orders', Admin\Orders\TestOrders::class)
+    ->middleware(['can:'.P::ManageOrders->value, 'can:'.P::CreateOrders->value, 'can:'.P::UpdateOrderStatus->value])
+    ->name('orders.test-orders');
 Route::livewire('/orders', Admin\Orders\Index::class)
     ->middleware('can:'.P::ManageOrders->value)
     ->name('orders.index');
