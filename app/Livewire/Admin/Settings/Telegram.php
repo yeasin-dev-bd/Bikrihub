@@ -20,6 +20,8 @@ class Telegram extends Component
 {
     public bool $enabled = false;
 
+    public bool $testMessages = true;
+
     /** Never filled from the database; empty = keep the saved token. */
     public string $token = '';
 
@@ -39,6 +41,7 @@ class Telegram extends Component
     {
         $this->authorize(P::ManageSms->value);
         $this->enabled = (bool) $s->get('telegram.enabled', false);
+        $this->testMessages = (bool) $s->get('telegram.test_messages_enabled', true);
         $this->chatId = (string) $s->get('telegram.chat_id', '');
         $this->events = array_values((array) $s->get('telegram.events', array_keys(TelegramBot::EVENTS)));
     }
@@ -81,14 +84,33 @@ class Telegram extends Component
             $s->set('telegram.bot_token', $this->token, secret: true);
             $this->token = '';
         }
-        $s->setMany('telegram', ['enabled' => $this->enabled, 'chat_id' => $this->chatId ?: null, 'events' => array_values($this->events)]);
+        $s->setMany('telegram', ['enabled' => $this->enabled, 'chat_id' => $this->chatId ?: null, 'events' => array_values($this->events), 'test_messages_enabled' => $this->testMessages]);
         $audit->log('settings.telegram_updated', null, [], ['enabled' => $this->enabled, 'events' => $this->events]);
         $this->dispatch('hs-toast', message: 'Telegram alerts saved.');
+    }
+
+    public function turnOffAlerts(SettingsRepository $s, AuditLogger $audit): void
+    {
+        $this->authorize(P::ManageSms->value);
+        $this->enabled = false;
+        $s->set('telegram.enabled', false);
+        $audit->log('settings.telegram_turned_off', null, [], ['enabled' => false]);
+        [$this->resultOk, $this->result] = [true, 'Telegram alerts are OFF. No new alerts will be sent.'];
+    }
+
+    public function toggleTestMessages(SettingsRepository $s, AuditLogger $audit): void
+    {
+        $this->authorize(P::ManageSms->value);
+        $this->testMessages = ! $this->testMessages;
+        $s->set('telegram.test_messages_enabled', $this->testMessages);
+        $audit->log('settings.telegram_test_messages_toggled', null, [], ['test_messages_enabled' => $this->testMessages]);
+        [$this->resultOk, $this->result] = [true, $this->testMessages ? 'Test messages are ON.' : 'Test messages are OFF.'];
     }
 
     public function sendTest(TelegramBot $bot, SettingsRepository $s): void
     {
         $this->authorize(P::ManageSms->value);
+        if (! $this->testMessages) { [$this->resultOk, $this->result] = [false, 'Test messages are OFF. Turn them on first.']; return; }
         try {
             $bot->send('✅ <b>'.e(settings('business.name', config('app.name'))).'</b>: Telegram alerts work. New orders will appear here.',
                 $this->token !== '' ? trim($this->token) : null, $this->chatId !== '' ? $this->chatId : null);

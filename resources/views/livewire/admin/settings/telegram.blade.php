@@ -23,8 +23,9 @@
                     </x-admin.settings-field>
                     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
                         @if ($enabled && $tokenSaved && $chatId !== '')<span class="chip c-active">Connected</span>@else<span class="chip c-draft">Not connected</span>@endif
-                        <button type="button" wire:click="sendTest" wire:loading.attr="disabled" wire:target="sendTest" class="btn btn-outline btn-sm"><svg class="i" width="18" height="18" viewBox="0 0 24 24" {!! $svg !!}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg> Send test message</button>
-                        {{-- Extra (not in the design): fills in the chat ID for you. --}}
+                        <button type="button" @disabled(! $testMessages) wire:click="sendTest" wire:loading.attr="disabled" wire:target="sendTest" class="btn btn-outline btn-sm"><svg class="i" width="18" height="18" viewBox="0 0 24 24" {!! $svg !!}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg> Send test message</button>
+                        <button type="button" wire:click="toggleTestMessages" class="btn {{ $testMessages ? 'btn-danger' : 'btn-outline' }} btn-sm">{{ $testMessages ? 'Turn off test messages' : 'Turn on test messages' }}</button>
+                        @if ($enabled)<button type="button" wire:click="turnOffAlerts" wire:confirm="Turn off all Telegram alerts?" class="btn btn-danger btn-sm">Turn off alerts</button>@endif
                         <button type="button" wire:click="findChats" wire:loading.attr="disabled" wire:target="findChats" class="btn btn-ghost btn-sm">Find my group</button>
                     </div>
                     @if ($result)
