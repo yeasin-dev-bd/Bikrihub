@@ -4,13 +4,13 @@
             <a href="{{ route('account') }}" class="flex h-12 w-full items-center justify-center rounded-lg bg-accent font-semibold text-white">{{ __('Back to sign in') }}</a>
         </x-account.card>
     @elseif ($stage === 'form')
-        <x-account.card :title="__('Create an account')" :subtitle="__('It takes one minute. We will text you a code to confirm your number.')">
+        <x-account.card :title="__('Create an account')" :subtitle="$needsOtp ? __('It takes one minute. We will text you a code to confirm your number.') : __('It takes one minute. No code needed — just your details.')">
             <form wire:submit="start" class="space-y-4">
                 <x-account.field id="reg-name" :label="__('Your name')" icon="user" type="text" autocomplete="name" wire:model="name" :error="$errors->first('name')" />
                 <x-account.field id="reg-phone" :label="__('Mobile number')" icon="mobile" type="tel" inputmode="tel" autocomplete="tel" wire:model="phone" placeholder="01XXXXXXXXX" :error="$errors->first('phone')" />
-                <x-account.field id="reg-email" :label="__('Email (optional)')" icon="envelope" type="email" autocomplete="email" wire:model="email" :error="$errors->first('email')" />
+                <x-account.field id="reg-email" :label="$needsOtp ? __('Email (optional)') : __('Email')" icon="envelope" type="email" autocomplete="email" wire:model="email" :error="$errors->first('email')" />
                 <x-account.field id="reg-password" :label="__('Password (at least 8 letters or numbers)')" icon="lock" :password="true" autocomplete="new-password" wire:model="password" :error="$errors->first('password')" />
-                <x-account.button target="start">{{ __('Continue') }}</x-account.button>
+                <x-account.button target="start">{{ $needsOtp ? __('Continue') : __('Create account') }}</x-account.button>
             </form>
             @if ($googleOn)
                 <div class="my-5 flex items-center gap-3 text-[13px] text-[#999]"><span class="h-px flex-1 bg-[#e5e5e5]"></span>{{ __('or') }}<span class="h-px flex-1 bg-[#e5e5e5]"></span></div>

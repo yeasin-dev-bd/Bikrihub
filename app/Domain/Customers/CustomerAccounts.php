@@ -15,8 +15,10 @@ use Illuminate\Support\Facades\Hash;
  * Which ways shoppers may sign in (Admin → Settings → Customer sign-in) and who is signed in.
  *
  *  - SMS code: type the mobile number, get a code. No password; the account is made on first sign-in.
- *  - Password: create an account (the mobile number is confirmed once by SMS code, so nobody can
- *    claim someone else's number and see their orders), then sign in with mobile/email + password.
+ *  - Password: create an account with name/email/mobile/password, then sign in with
+ *    mobile/email + password. When SMS is connected the mobile number is confirmed once by
+ *    SMS code first (so nobody can claim someone else's number and see their orders); when SMS
+ *    is not connected yet, registration still works and the number stays unverified.
  *  - Google: the shop's own Google sign-in keys.
  */
 class CustomerAccounts
@@ -60,8 +62,23 @@ class CustomerAccounts
         return (bool) $this->settings->get('accounts.password', true);
     }
 
-    /** New password accounts and password resets confirm the mobile number by SMS code. */
+    /** New password accounts work with or without SMS (see registrationNeedsSmsOtp). */
     public function canCreatePasswordAccounts(): bool
+    {
+        return $this->passwordEnabled();
+    }
+
+    /** Registration confirms the mobile number by SMS code only when SMS is connected. */
+    public function registrationNeedsSmsOtp(): bool
+    {
+        return $this->smsReady();
+    }
+
+    /**
+     * Password reset confirms the mobile number by SMS code, so it needs SMS.
+     * (Email reset is not offered: no outgoing mail is set up for the shop.)
+     */
+    public function canResetPassword(): bool
     {
         return $this->passwordEnabled() && $this->smsReady();
     }

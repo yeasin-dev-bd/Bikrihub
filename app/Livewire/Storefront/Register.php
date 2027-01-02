@@ -14,8 +14,12 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Create a password account: name, mobile number, optional email, password; then the mobile number
- * is confirmed once by SMS code (so nobody can claim someone else's number and see their orders).
+ * Create a password account: name, email, mobile number, password.
+ * When SMS is connected, the mobile number is confirmed once by SMS code before the account is
+ * made (so nobody can claim someone else's number and see their orders) and email is optional.
+ * When SMS is not connected, the account is made straight away: email is required (it is the
+ * sign-in/recovery identity), the mobile number is stored unverified, and the shopper goes to
+ * complete-profile for district/thana/delivery address.
  * A shopper who already ordered with that number keeps their orders: the password is added to them.
  */
 class Register extends Component
@@ -47,13 +51,19 @@ class Register extends Component
     {
         abort_unless($accounts->canCreatePasswordAccounts(), 404);
         $this->email = mb_strtolower(trim($this->email));
+        $needsOtp = $accounts->registrationNeedsSmsOtp();
         $this->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:190'],
+            'email' => [$needsOtp ? 'nullable' : 'required', 'email', 'max:190'],
             'password' => ['required', 'string', 'min:8', 'max:100'],
         ], attributes: ['name' => __('name'), 'phone' => __('mobile number'), 'email' => __('email'), 'password' => __('password')]);
         if (! $this->checkFree()) {
+            return;
+        }
+        if (! $needsOtp) {
+            $this->createAccount($accounts, phoneVerified: false);
+
             return;
         }
         try {
@@ -83,6 +93,11 @@ class Register extends Component
             return;
         }
 
+        $this->createAccount($accounts, phoneVerified: true);
+    }
+
+    private function createAccount(CustomerAccounts $accounts, bool $phoneVerified): void
+    {
         $customer = Customer::query()->firstOrNew(['phone' => Phone::normalize($this->phone)]);
         $isNewAccount = ! $customer->exists || (! $customer->password && ! $customer->google_id);
         $customer->name = $customer->name ?: trim($this->name);
@@ -90,15 +105,17 @@ class Register extends Component
             $customer->email = $this->email;
         }
         $customer->password = $this->password;
-        $customer->phone_verified_at = now();
+        if ($phoneVerified) {
+            $customer->phone_verified_at = now();
+        }
         $customer->save();
         if ($isNewAccount) {
             NewUserAlert::created($customer, 'Register');
         }
 
         $accounts->signIn($customer);
-        Tracking::nextPageEvent('CompleteRegistration', ['method' => 'phone']);
-        $this->redirectRoute('account');
+        Tracking::nextPageEvent('CompleteRegistration', ['method' => $phoneVerified ? 'phone' : 'email']);
+        $this->redirectRoute($customer->fresh()?->profileComplete() ? 'account' : 'account.complete-profile');
     }
 
     public function back(): void
@@ -133,6 +150,10 @@ class Register extends Component
 
     public function render(CustomerAccounts $accounts): View
     {
-        return view('livewire.storefront.register', ['open' => $accounts->canCreatePasswordAccounts(), 'googleOn' => $accounts->googleEnabled()]);
+        return view('livewire.storefront.register', [
+            'open' => $accounts->canCreatePasswordAccounts(),
+            'googleOn' => $accounts->googleEnabled(),
+            'needsOtp' => $accounts->registrationNeedsSmsOtp(),
+        ]);
     }
 }

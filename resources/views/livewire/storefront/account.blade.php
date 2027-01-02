@@ -170,9 +170,11 @@
                 <form wire:submit="passwordSignIn" class="space-y-4">
                     <x-account.field id="acc-login" :label="__('Mobile number or email')" icon="user" type="text" autocomplete="username" wire:model="login" placeholder="01XXXXXXXXX" :error="$errors->first('login')" />
                     <x-account.field id="acc-password" :label="__('Password')" icon="lock" :password="true" autocomplete="current-password" wire:model="password" :error="$errors->first('password')" />
+                    @if ($canResetPassword)
                     <div class="flex items-center justify-end text-[14px]">
                         <a href="{{ route('account.forgot') }}" class="font-semibold text-accent">{{ __('Forgot password?') }}</a>
                     </div>
+                    @endif
                     <x-account.button target="passwordSignIn">{{ __('Sign in') }}</x-account.button>
                 </form>
             @endif

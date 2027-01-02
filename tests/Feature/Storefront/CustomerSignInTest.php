@@ -72,7 +72,7 @@ it('creates a password account only after the number is confirmed', function () 
         ->call('start')->assertHasNoErrors();
     expect(Customer::query()->count())->toBe(0);
 
-    $c->set('code', $c->get('demoCode'))->call('verify')->assertRedirect(route('account'));
+    $c->set('code', $c->get('demoCode'))->call('verify')->assertRedirect(route('account.complete-profile')); // address still missing
     $customer = Customer::query()->where('phone', '01812345678')->firstOrFail();
     expect($customer->name)->toBe('Karim')
         ->and(Hash::check('my-new-pass', (string) $customer->password))->toBeTrue()
@@ -141,10 +141,44 @@ it('offers only the ways the shop owner switched on', function () {
     $this->get('/account')->assertSee('Signing in is not available right now');
 });
 
-it('hides code sign-in and new accounts while SMS is not set up', function () {
+it('hides code sign-in while SMS is not set up, but registration stays open', function () {
+    settings()->set('sms.driver', 'bulksmsbd'); // BulkSMSBD blank: SMS not connected
+    $this->get('/account')->assertOk()->assertDontSee('Send code')->assertSee('Create an account')
+        ->assertDontSee('Forgot password?');
+    $this->get('/account/register')->assertOk()->assertSee('wire:submit="start"', false)
+        ->assertSee('No code needed');
+    $this->get('/account/forgot-password')->assertOk()->assertSee('Password reset is not available');
+});
+
+it('registers with email and password without SMS, number unverified, then complete-profile', function () {
     settings()->set('sms.driver', 'bulksmsbd');
-    $this->get('/account')->assertOk()->assertDontSee('Send code')->assertDontSee('Create an account');
-    $this->get('/account/register')->assertOk()->assertDontSee('wire:submit="start"', false);
+
+    Livewire::test(Register::class)
+        ->set('name', 'Karim')->set('phone', '01812345678')->set('password', 'my-new-pass')
+        ->call('start')->assertHasErrors('email'); // email required without SMS
+
+    Livewire::test(Register::class)
+        ->set('name', 'Karim')->set('email', 'KARIM@example.com')->set('phone', '01812345678')
+        ->set('password', 'my-new-pass')
+        ->call('start')->assertHasNoErrors()->assertRedirect(route('account.complete-profile'));
+
+    $customer = Customer::query()->where('phone', '01812345678')->firstOrFail();
+    expect($customer->email)->toBe('karim@example.com')
+        ->and($customer->phone_verified_at)->toBeNull()
+        ->and(Hash::check('my-new-pass', (string) $customer->password))->toBeTrue()
+        ->and(auth('customer')->id())->toBe($customer->id);
+});
+
+it('still confirms the number by SMS code when SMS is connected', function () {
+    // Default test setup: demo/log SMS is available, so the OTP stage must appear
+    // and no account exists before the code is entered.
+    $c = Livewire::test(Register::class)
+        ->set('name', 'Mina')->set('phone', '01712345678')->set('password', 'my-new-pass')
+        ->call('start')->assertHasNoErrors()->assertSet('stage', 'code');
+    expect(Customer::query()->count())->toBe(0);
+
+    $c->set('code', $c->get('demoCode'))->call('verify')->assertRedirect(route('account.complete-profile'));
+    expect(Customer::query()->where('phone', '01712345678')->firstOrFail()->phone_verified_at)->not->toBeNull();
 });
 
 it('signs a shopper out', function () {

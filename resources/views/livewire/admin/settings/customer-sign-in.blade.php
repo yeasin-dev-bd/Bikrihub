@@ -14,13 +14,13 @@
             <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:20px">
                 <x-admin.settings-card title="Sign-in options">
                     @if ($smsReady)<x-admin.settings-switch label="Phone number with OTP" help="Customers get a 6-digit code by SMS" wire:model="smsCode" />@else<x-admin.settings-switch label="Phone number with OTP — OFF (SMS not connected)" help="Connect SMS first; OTP sign-in is currently off" :checked="false" disabled />@endif
-                    <x-admin.settings-switch label="Email and password" wire:model="password" />
+                    <x-admin.settings-switch label="Email and password" help="Shoppers register with name, email, mobile number and password. With SMS connected, the number is confirmed by code first." wire:model="password" />
                     <x-admin.settings-switch label="Google sign-in" wire:model.live="google" />
                     <x-admin.settings-switch label="Allow guest checkout" checked disabled title="Always on: customers never need an account to order." />
                     @error('smsCode')<p class="err">{{ $message }}</p>@enderror
                     {{-- Extras: SMS warning and a link to the shop's sign-in page. --}}
                     @if (! $smsReady)
-                        <div class="banner-note warn">SMS is not set up yet (Settings → SMS). Until it is, OTP sign-in, new password accounts and password resets are hidden, because they confirm the mobile number by code.</div>
+                        <div class="banner-note warn">SMS is not set up yet (Settings → SMS). Until it is, OTP sign-in and password resets are hidden. New accounts still work: shoppers register with name, email, mobile number and password, and the mobile number stays unverified until SMS is connected.</div>
                     @endif
                     <div><a href="{{ route('account') }}" target="_blank" class="btn btn-ghost btn-sm"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg> View sign-in page</a></div>
                 </x-admin.settings-card>

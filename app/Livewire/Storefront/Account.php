@@ -361,6 +361,7 @@ class Account extends Component
             'passwordOn' => $accounts->passwordEnabled(),
             'googleOn' => $accounts->googleEnabled(),
             'canRegister' => $accounts->canCreatePasswordAccounts(),
+            'canResetPassword' => $accounts->canResetPassword(),
             'smsReady' => $accounts->smsReady(),
         ]);
     }

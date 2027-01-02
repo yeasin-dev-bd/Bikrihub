@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/** Forgot password: confirm the mobile number by SMS code, then choose a new password. */
+/** Forgot password: confirm the mobile number by SMS code, then choose a new password. Hidden while SMS is not connected (no email reset: outgoing mail is not set up). */
 class ForgotPassword extends Component
 {
     public string $phone = '';
@@ -29,7 +29,7 @@ class ForgotPassword extends Component
 
     public function sendCode(OtpService $otp, CustomerAccounts $accounts): void
     {
-        abort_unless($accounts->canCreatePasswordAccounts(), 404);
+        abort_unless($accounts->canResetPassword(), 404);
         $this->validate(['phone' => ['required', 'string', 'max:20']], attributes: ['phone' => __('mobile number')]);
         if (! Phone::normalize($this->phone)) {
             $this->addError('phone', __('Please enter a valid mobile number.'));
@@ -48,7 +48,7 @@ class ForgotPassword extends Component
 
     public function saveNewPassword(OtpService $otp, CustomerAccounts $accounts): void
     {
-        abort_unless($accounts->canCreatePasswordAccounts(), 404);
+        abort_unless($accounts->canResetPassword(), 404);
         $this->validate(['code' => ['required', 'digits:6'], 'password' => ['required', 'string', 'min:8', 'max:100']],
             attributes: ['code' => __('code'), 'password' => __('new password')]);
         try {
@@ -80,6 +80,6 @@ class ForgotPassword extends Component
 
     public function render(CustomerAccounts $accounts): View
     {
-        return view('livewire.storefront.forgot-password', ['open' => $accounts->canCreatePasswordAccounts()]);
+        return view('livewire.storefront.forgot-password', ['open' => $accounts->canResetPassword()]);
     }
 }
