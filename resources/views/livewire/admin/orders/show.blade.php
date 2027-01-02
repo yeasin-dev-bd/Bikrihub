@@ -362,7 +362,8 @@
                                 </div>
                             @endif
                         </div>
-                </section>
+                    </section>
+                @endif
 
                 <section class="card" aria-label="Activity">
                     <div class="card-h">Activity</div>
