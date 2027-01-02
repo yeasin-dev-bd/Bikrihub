@@ -107,8 +107,12 @@ class PlaceOrder
             $lines[] = $line;
         }
 
-        // 2. Customer (one record per phone number).
-        $customer = Customer::query()->where('phone', $phone)->lockForUpdate()->first()
+        // 2. Customer: a signed-in shopper's order belongs to their account; guests are
+        //    matched (or created) by phone number, one record per number.
+        $customer = $request->customerId !== null
+            ? Customer::query()->whereKey($request->customerId)->lockForUpdate()->first()
+            : null;
+        $customer ??= Customer::query()->where('phone', $phone)->lockForUpdate()->first()
             ?? Customer::query()->create(['phone' => $phone]);
         if ($customer->is_blocked) {
             throw new CheckoutException(__('We could not place this order online. Please call us to order.'));

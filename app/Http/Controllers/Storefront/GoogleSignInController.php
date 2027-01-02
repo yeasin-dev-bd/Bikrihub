@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Customers\AvatarService;
 use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Customers\Models\Customer;
 use App\Http\Controllers\Controller;
@@ -22,7 +23,7 @@ class GoogleSignInController extends Controller
         return Socialite::driver('google')->redirect(); // default scopes: openid, profile, email
     }
 
-    public function callback(CustomerAccounts $accounts): RedirectResponse
+    public function callback(CustomerAccounts $accounts, AvatarService $avatars): RedirectResponse
     {
         abort_unless($accounts->googleEnabled(), 404);
         $accounts->configureGoogle();
@@ -40,14 +41,25 @@ class GoogleSignInController extends Controller
         $customer = Customer::query()->where('google_id', $id)->first();
         if (! $customer) {
             // A new shopper. Not matched to earlier orders by email (emails typed at checkout are not
-            // confirmed); the mobile number is added and confirmed by SMS code on "My account".
+            // confirmed); mobile + delivery address are collected on the complete-profile form.
             $customer = new Customer;
             $customer->google_id = $id;
             $customer->name = mb_substr((string) $google->getName(), 0, 120) ?: null;
             $customer->email = mb_strtolower((string) $google->getEmail()) ?: null;
             $customer->save();
         }
+        // Profile picture from the Google account, once (never replaces a chosen one).
+        try {
+            $avatars->storeFromUrl($customer, $google->getAvatar());
+        } catch (Throwable $e) {
+            Log::info('Google avatar import failed', ['error' => $e->getMessage()]);
+        }
         $accounts->signIn($customer);
+
+        // First sign-in (or anything still missing): collect mobile + delivery address first.
+        if (! $customer->fresh()?->profileComplete()) {
+            return redirect()->route('account.complete-profile');
+        }
 
         return redirect()->intended(route('account'));
     }

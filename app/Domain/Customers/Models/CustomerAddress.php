@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $customer_id
+ * @property string $label Home | Office
  * @property string $name
  * @property string $phone
  * @property string $address
@@ -19,7 +20,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CustomerAddress extends Model
 {
-    protected $fillable = ['customer_id', 'name', 'phone', 'address', 'district_id', 'thana_id', 'is_default'];
+    protected $fillable = ['customer_id', 'label', 'name', 'phone', 'address', 'district_id', 'thana_id', 'is_default'];
+
+    protected $attributes = ['label' => 'Home'];
 
     protected function casts(): array
     {

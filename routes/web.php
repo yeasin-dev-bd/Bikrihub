@@ -5,6 +5,7 @@ use App\Domain\Customers\CustomerAccounts;
 use App\Domain\Settings\SiteSettings;
 use App\Domain\Updates\UpdateState;
 use App\Http\Controllers\Storefront\CategoryController;
+use App\Http\Controllers\Storefront\CustomerInvoiceController;
 use App\Http\Controllers\Storefront\DemoPaymentController;
 use App\Http\Controllers\Storefront\GoogleSignInController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -62,6 +63,8 @@ Route::post('/preview/exit', function () {
 })->name('storefront-preview.exit');
 Route::view('/checkout', 'storefront.checkout')->name('checkout');
 Route::view('/account', 'storefront.account')->middleware('throttle:60,1,web.account')->name('account');
+Route::get('/account/orders/{order}/invoice', CustomerInvoiceController::class)->middleware('throttle:60,1,web.account.invoice')->name('account.invoice');
+Route::view('/account/complete-profile', 'storefront.account-complete-profile')->middleware('throttle:60,1,web.account.complete-profile')->name('account.complete-profile');
 Route::view('/account/register', 'storefront.account-register')->middleware('throttle:60,1,web.account.register')->name('account.register');
 Route::view('/account/forgot-password', 'storefront.account-forgot')->middleware('throttle:60,1,web.account.forgot')->name('account.forgot');
 Route::get('/account/google', [GoogleSignInController::class, 'redirect'])->middleware('throttle:20,1,web.account.google')->name('account.google');

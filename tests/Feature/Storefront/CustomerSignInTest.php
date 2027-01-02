@@ -102,7 +102,7 @@ it('signs in with Google and keeps the same account next time', function () {
     enableGoogle();
     fakeGoogleUser('g-111');
 
-    $this->get('/account/google/callback')->assertRedirect(route('account'));
+    $this->get('/account/google/callback')->assertRedirect(route('account.complete-profile')); // mobile + address still missing
     $customer = Customer::query()->where('google_id', 'g-111')->firstOrFail();
     expect($customer->email)->toBe('rahim@example.com')->and($customer->phone)->toBeNull();
 

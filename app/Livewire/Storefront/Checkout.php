@@ -87,10 +87,18 @@ class Checkout extends Component
     public function mount(): void
     {
         $this->checkoutToken = (string) Str::uuid();
-        // Signed-in shoppers get their name and number filled in.
+        // Signed-in shoppers get their saved profile + delivery address filled in.
         if ($me = app(CustomerAccounts::class)->current()) {
             $this->phone = $this->phone !== '' ? $this->phone : (string) $me->phone;
             $this->name = $this->name !== '' ? $this->name : (string) $me->name;
+            $this->email = $this->email !== '' ? $this->email : (string) $me->email;
+            if ($saved = $me->defaultAddress()->first()) {
+                $this->name = $this->name !== '' ? $this->name : $saved->name;
+                $this->phone = $this->phone !== '' ? $this->phone : $saved->phone;
+                $this->address = $this->address !== '' ? $this->address : $saved->address;
+                $this->districtId ??= $saved->district_id;
+                $this->thanaId ??= $saved->thana_id;
+            }
         }
         if (! app(PaymentManager::class)->codEnabled()) {
             $this->paymentMethod = (string) array_key_first(app(PaymentManager::class)->enabled());
@@ -358,6 +366,7 @@ class Checkout extends Component
                 trackingContext: $this->trackingContext(),
                 couponCode: $this->couponCode,
                 awaitingPayment: $awaitingPayment,
+                customerId: app(CustomerAccounts::class)->current()?->id,
             ));
         } catch (CheckoutException $e) {
             OrderLimits::releaseForIp($ip); // no order was made, so it does not count

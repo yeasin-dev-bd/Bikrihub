@@ -78,6 +78,15 @@ class LandingOrder extends Component
         $this->pageId = $pageId;
         $this->buttonText = $buttonText;
         $this->checkoutToken = (string) Str::uuid();
+        if ($me = app(CustomerAccounts::class)->current()) {
+            $this->name = (string) $me->name;
+            $this->phone = (string) $me->phone;
+            if ($saved = $me->defaultAddress()->first()) {
+                $this->address = $saved->address;
+                $this->districtId = $saved->district_id;
+                $this->thanaId = $saved->thana_id;
+            }
+        }
         foreach ($this->offers() as $offer) {
             $this->quantities[$offer->id] = $offer->is_preselected ? max(1, $offer->default_quantity) : 0;
         }
@@ -291,6 +300,7 @@ class LandingOrder extends Component
                 note: trim($this->note) ?: null,
                 source: 'landing',
                 landingPageId: $this->pageId,
+                customerId: app(CustomerAccounts::class)->current()?->id,
                 trackingContext: [
                     ...Tracking::context(),
                     // Kept even when false (array_filter would drop it): the server-side tracker skips

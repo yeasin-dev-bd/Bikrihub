@@ -4,7 +4,12 @@ namespace App\Livewire\Storefront;
 
 use App\Domain\Customers\AvatarService;
 use App\Domain\Customers\CustomerAccounts;
+use App\Domain\Cart\CartService;
 use App\Domain\Customers\Models\Customer;
+use App\Domain\Messaging\Jobs\SendTelegramMessage;
+use App\Domain\Orders\Enums\OrderStatus;
+use App\Domain\Support\Money;
+use Illuminate\Support\Facades\Cache;
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
 use App\Domain\Media\UploadRules;
@@ -37,6 +42,11 @@ class Account extends Component
     public mixed $avatar = null;
 
     public bool $avatarSaved = false;
+
+    /** all | active | delivered | closed */
+    public string $orderTab = 'all';
+
+    public ?string $notice = null;
 
     public string $phone = '';
 
@@ -242,10 +252,97 @@ class Account extends Component
         return true;
     }
 
+    public function setOrderTab(string $tab): void
+    {
+        if (in_array($tab, ['all', 'active', 'delivered', 'closed'], true)) {
+            $this->orderTab = $tab;
+            $this->resetPage('orders');
+        }
+    }
+
+    /** Add a past order's items to the cart again (current prices/stock apply). */
+    public function buyAgain(int $orderId, CustomerAccounts $accounts, CartService $cart): void
+    {
+        $customer = $accounts->current();
+        $order = $customer?->orders()->with('items.product', 'items.variant')->find($orderId);
+        if (! $order) {
+            return;
+        }
+        $added = 0;
+        foreach ($order->items as $item) {
+            if ($item->product && $item->product->isVisible()) {
+                $cart->add($item->product, $item->variant, max(1, (int) $item->quantity));
+                $added++;
+            }
+        }
+        $this->notice = $added > 0
+            ? __('Added to your cart. Prices and stock are as they are now.')
+            : __('Those items are no longer available.');
+        $this->dispatch('cart-updated', count: $cart->count());
+    }
+
+    /** Customer asks to cancel from My orders: same Telegram request + dedupe as track-order. */
+    public function requestCancel(int $orderId, CustomerAccounts $accounts): void
+    {
+        $customer = $accounts->current();
+        $order = $customer?->orders()->with('items')->find($orderId);
+        if (! $order || ! in_array($order->status, [OrderStatus::Pending, OrderStatus::PaymentPending, OrderStatus::Confirmed, OrderStatus::ReadyToShip, OrderStatus::OnHold, OrderStatus::NoAnswer], true)) {
+            return;
+        }
+        if (Cache::add('cancel-request:'.$order->id, true, now()->addDay())) {
+            $item = $order->items->first();
+            SendTelegramMessage::dispatch('order_cancelled', SendTelegramMessage::template('❌ Cancel request', [
+                'Order' => '#'.$order->order_number,
+                'Name' => $order->shipping_name,
+                'Phone' => $order->shipping_phone,
+                'Product' => $item?->name,
+                'Size' => $item?->variant_title,
+                'Total' => Money::format($order->total),
+                'Status' => $order->status->label(),
+            ]));
+        }
+        $this->notice = __('Cancel request sent. We will call you to confirm before cancelling.');
+    }
+
+    public function setDefaultAddress(int $addressId, CustomerAccounts $accounts): void
+    {
+        $customer = $accounts->current();
+        if ($customer && $customer->addresses()->whereKey($addressId)->exists()) {
+            $customer->addresses()->update(['is_default' => false]);
+            $customer->addresses()->whereKey($addressId)->update(['is_default' => true]);
+        }
+    }
+
+    public function deleteAddress(int $addressId, CustomerAccounts $accounts): void
+    {
+        $customer = $accounts->current();
+        $address = $customer?->addresses()->find($addressId);
+        if (! $address) {
+            return;
+        }
+        $wasDefault = $address->is_default;
+        $address->delete();
+        if ($wasDefault) {
+            $customer->addresses()->latest('id')->first()?->forceFill(['is_default' => true])->save();
+        }
+    }
+
     /** @return LengthAwarePaginator<int, Order> */
     private function orders(Customer $customer): LengthAwarePaginator
     {
-        return Order::query()->where('customer_id', $customer->id)->latest('placed_at')->latest('id')
+        $statuses = match ($this->orderTab) {
+            'active' => [OrderStatus::Pending, OrderStatus::PaymentPending, OrderStatus::PreOrder, OrderStatus::NoAnswer,
+                OrderStatus::OnHold, OrderStatus::Scheduled, OrderStatus::Confirmed, OrderStatus::Processing,
+                OrderStatus::ReadyToShip, OrderStatus::Shipped, OrderStatus::FailedDelivery],
+            'delivered' => [OrderStatus::Delivered, OrderStatus::PartialDelivered],
+            'closed' => [OrderStatus::Cancelled, OrderStatus::Returned, OrderStatus::Returning, OrderStatus::Duplicate],
+            default => null,
+        };
+
+        return Order::query()->where('customer_id', $customer->id)
+            ->when($statuses, fn ($q) => $q->whereIn('status', array_map(fn (OrderStatus $s) => $s->value, $statuses)))
+            ->with('items.product:id,name,slug')
+            ->latest('placed_at')->latest('id')
             ->paginate(10, ['id', 'order_number', 'status', 'total', 'placed_at', 'tracking_key'], 'orders');
     }
 
@@ -255,6 +352,8 @@ class Account extends Component
 
         return view('livewire.storefront.account', [
             'customer' => $customer,
+            'savedAddress' => $customer?->defaultAddress()->with(['district', 'thana'])->first(),
+            'addresses' => $customer ? $customer->addresses()->with(['district', 'thana'])->orderByDesc('is_default')->latest('id')->get() : collect(),
             'orders' => $customer ? $this->orders($customer) : collect(),
             'questions' => $customer ? ProductQuestion::query()->where('customer_id', $customer->id)->where('is_hidden', false)
                 ->with('product:id,name,slug')->latest('id')->limit(30)->get() : collect(),

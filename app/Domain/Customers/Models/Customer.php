@@ -4,6 +4,7 @@ namespace App\Domain\Customers\Models;
 
 use App\Domain\Orders\Models\Order;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -69,6 +70,23 @@ class Customer extends Authenticatable
     public function addresses(): HasMany
     {
         return $this->hasMany(CustomerAddress::class);
+    }
+
+    /** The saved delivery address used at checkout, if any. */
+    public function defaultAddress(): HasOne
+    {
+        return $this->hasOne(CustomerAddress::class)->where('is_default', true)->latest('id');
+    }
+
+    /** Mobile + district + thana + delivery address saved (complete-profile form done). */
+    public function profileComplete(): bool
+    {
+        if (! $this->phone) {
+            return false;
+        }
+        $address = $this->relationLoaded('defaultAddress') ? $this->defaultAddress : $this->defaultAddress()->first();
+
+        return $address !== null && filled($address->address) && $address->district_id !== null && $address->thana_id !== null;
     }
 
     /** Share of finished orders that were delivered (null if none finished yet). */

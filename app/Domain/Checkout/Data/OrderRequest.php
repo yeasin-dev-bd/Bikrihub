@@ -39,5 +39,7 @@ final class OrderRequest
         public readonly bool $awaitingPayment = false,
         /** Staff orders only: a discount the staff member gave by hand, in poisha (checked for permission by the caller). */
         public readonly int $staffDiscount = 0,
+        /** Signed-in shopper placing the order: the order belongs to this account, not a phone-matched guest record. */
+        public readonly ?int $customerId = null,
     ) {}
 }
