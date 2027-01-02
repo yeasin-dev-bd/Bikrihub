@@ -36,7 +36,7 @@
         <div class="mt-6 rounded-2xl border border-stone-200 p-5 text-sm">
             <p class="font-semibold text-stone-900">{{ __('Delivery to') }}</p>
             <p class="mt-1 text-stone-700">{{ $order->shipping_name }} · {{ $order->shipping_phone }}</p>
-            <p class="text-stone-700">{{ $order->shipping_address }}@if ($order->thana_name), {{ $order->thana_name }}@endif @if ($order->district_name), {{ $order->district_name }}@endif</p>
+            <p class="text-stone-700">{{ collect([$order->shipping_address, $order->thana_name, $order->district_name])->map(fn ($v) => trim((string) $v))->filter()->implode(', ') }}</p>
             @if ($order->zone?->estimated_days)<p class="mt-2 text-stone-500">{{ __('Estimated delivery: :days days', ['days' => $order->zone->estimated_days]) }}</p>@endif
         </div>
 

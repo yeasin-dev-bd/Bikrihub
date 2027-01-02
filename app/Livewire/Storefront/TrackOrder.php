@@ -42,6 +42,12 @@ class TrackOrder extends Component
     #[Locked]
     public bool $cancelRequested = false;
 
+    #[Locked]
+    public ?string $cancelMessage = null;
+
+    #[Locked]
+    public ?string $cancelError = null;
+
     public function mount(): void
     {
         $number = strtoupper(trim((string) request()->query('order', '')));
@@ -127,15 +133,27 @@ class TrackOrder extends Component
     /** Customer asks to cancel: staff get a Telegram request; nothing cancels by itself. */
     public function requestCancel(): void
     {
-        if ($this->stage !== 'result' || ! $this->orderId || $this->cancelRequested) {
+        $this->cancelMessage = null;
+        $this->cancelError = null;
+        if ($this->stage !== 'result' || ! $this->orderId) {
+            $this->cancelError = __('Please track your order first, then request cancel.');
+
+            return;
+        }
+        if ($this->cancelRequested) {
+            $this->cancelMessage = __('Cancel request already sent. We will call you to confirm before cancelling.');
+
             return;
         }
         $order = Order::query()->with('items')->findOrFail($this->orderId);
         if (! in_array($order->status, [OrderStatus::Pending, OrderStatus::PaymentPending, OrderStatus::Confirmed, OrderStatus::ReadyToShip, OrderStatus::OnHold, OrderStatus::NoAnswer], true)) {
+            $this->cancelError = __('This order can no longer be cancelled online. Please call us.');
+
             return;
         }
         if (! Cache::add('cancel-request:'.$order->id, true, now()->addDay())) {
             $this->cancelRequested = true;
+            $this->cancelMessage = __('Cancel request already sent. We will call you to confirm before cancelling.');
 
             return;
         }
@@ -150,11 +168,12 @@ class TrackOrder extends Component
             'Status' => $order->status->label(),
         ]));
         $this->cancelRequested = true;
+        $this->cancelMessage = __('Cancel request sent. We will call you to confirm before cancelling.');
     }
 
     public function startOver(): void
     {
-        $this->reset('orderNumber', 'phone', 'code', 'stage', 'orderId', 'demoCode', 'cancelRequested');
+        $this->reset('orderNumber', 'phone', 'code', 'stage', 'orderId', 'demoCode', 'cancelRequested', 'cancelMessage', 'cancelError');
     }
 
     public function render(): View

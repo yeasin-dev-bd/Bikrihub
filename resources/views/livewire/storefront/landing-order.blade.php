@@ -131,6 +131,12 @@
             <p class="mt-3 flex items-center gap-2 text-sm text-stone-600"><x-icon name="banknotes" class="size-4 text-brand" /> {{ __('Cash on delivery — pay when you receive.') }}</p>
         @endif
 
+        <label class="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-stone-600">
+            <input type="checkbox" wire:model="acceptTerms" class="mt-0.5 size-[18px] shrink-0 accent-[var(--accent)]">
+            <span>{{ __('I have read and agree to the') }} <a href="{{ route('pages.show', 'terms') }}" target="_blank" class="font-medium text-accent">{{ __('Terms and Conditions') }}</a>, <a href="{{ route('pages.show', 'privacy-policy') }}" target="_blank" class="font-medium text-accent">{{ __('Privacy Policy') }}</a> &amp; <a href="{{ route('pages.show', 'refund-policy') }}" target="_blank" class="font-medium text-accent">{{ __('Refund and Return Policy') }}</a>.</span>
+        </label>
+        @error('acceptTerms')<p class="hs-error">{{ __('Please accept the terms to place your order.') }}</p>@enderror
+
         @if ($error)<p class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">{{ $error }}</p>@endif
 
         @if ($otpRequired)

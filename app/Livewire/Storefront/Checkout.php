@@ -105,6 +105,18 @@ class Checkout extends Component
         }
     }
 
+    /** Clear a field's old validation error as soon as the shopper changes it. */
+    public function updated(string $property): void
+    {
+        $this->resetErrorBag($property);
+        if ($property === 'districtId') {
+            $this->resetErrorBag('thanaId');
+        }
+        if ($property === 'couponInput') {
+            $this->couponMessage = null;
+        }
+    }
+
     public function updatedDistrictId(): void
     {
         $this->thanaId = null;
@@ -218,6 +230,8 @@ class Checkout extends Component
 
         $code = Coupon::normalizeCode($this->couponInput);
         if ($code === '') {
+            $this->couponMessage = null;
+
             return;
         }
         $quote = app(PricingEngine::class)->quote(app(CartService::class)->lines(), $code, Phone::normalize($this->phone));

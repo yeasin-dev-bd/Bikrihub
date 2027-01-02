@@ -74,7 +74,11 @@
         <a href="{{ route('home') }}" class="flex items-center gap-2">
             @if ($logo)<img src="{{ Storage::disk('public')->url($logo) }}" alt="{{ $siteName }}" class="h-8 w-auto">@else<span class="text-lg font-bold">{{ $siteName }}</span>@endif
         </a>
-        @if ($phone)<a href="tel:{{ $phone }}" @class(['flex items-center gap-1.5 text-sm font-semibold', 'text-brand-700' => ! $headerBg])><x-icon name="phone" class="size-4" /> {{ $phone }}</a>@endif
+        <span class="flex items-center gap-3">
+            @php $zones = \App\Domain\Shipping\Models\DeliveryZone::query()->orderBy('position')->get(); @endphp
+            @if ($zones->isNotEmpty())<span class="hidden text-xs font-medium sm:block">{{ $zones->map(fn ($z) => $z->label().' '.\App\Domain\Support\Money::format($z->charge))->implode(' · ') }}</span>@endif
+            @if ($phone)<a href="tel:{{ $phone }}" @class(['flex items-center gap-1.5 text-sm font-semibold', 'text-brand-700' => ! $headerBg])><x-icon name="phone" class="size-4" /> {{ $phone }}</a>@endif
+        </span>
     </div>
 </header>
 @endif

@@ -106,13 +106,16 @@
                 </div>
             @endif
 
-            @if ($cancelRequested)
-                <p class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">{{ __('Cancel request sent. We will call you to confirm before cancelling.') }}</p>
+            @if ($cancelMessage)
+                <p class="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status" x-data x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })">{{ $cancelMessage }}</p>
+            @endif
+            @if ($cancelError)
+                <p class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert" x-data x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'center' })">{{ $cancelError }}</p>
             @endif
             <div class="flex flex-wrap gap-3">
                 @if ($phone = settings('business.phone'))<a href="tel:{{ $phone }}" class="hs-btn-secondary"><x-icon name="phone" class="size-4" /> {{ __('Call us') }}</a>@endif
                 @if (! $cancelRequested && in_array($status, [OrderStatus::Pending, OrderStatus::PaymentPending, OrderStatus::Confirmed, OrderStatus::ReadyToShip, OrderStatus::OnHold, OrderStatus::NoAnswer], true))
-                    <button type="button" wire:click="requestCancel" wire:confirm="{{ __('Send a cancel request for this order? We will call you to confirm.') }}" class="hs-btn-ghost text-red-600">{{ __('Request cancel') }}</button>
+                    <button type="button" wire:click="requestCancel" wire:confirm="{{ __('Send a cancel request for this order? We will call you to confirm.') }}" wire:loading.attr="disabled" wire:target="requestCancel" class="hs-btn-ghost text-red-600 disabled:opacity-50"><span wire:loading.remove wire:target="requestCancel">{{ __('Request cancel') }}</span><span wire:loading wire:target="requestCancel">{{ __('Sending…') }}</span></button>
                 @endif
                 <button type="button" wire:click="startOver" class="hs-btn-ghost">{{ __('Track another order') }}</button>
             </div>

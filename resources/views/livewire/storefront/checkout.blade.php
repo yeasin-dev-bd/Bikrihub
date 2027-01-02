@@ -191,8 +191,8 @@
                         @else
                             <div class="flex h-12 items-center rounded-md border border-stone-200 pr-1.5">
                                 <label for="coupon" class="sr-only">{{ __('Coupon code') }}</label>
-                                <input id="coupon" type="text" wire:model="couponInput" wire:keydown.enter.prevent="applyCoupon" placeholder="{{ __('Enter coupon') }}" class="h-full flex-1 bg-transparent px-3 text-[14px] uppercase focus:outline-none" autocomplete="off">
-                                <button type="button" wire:click="applyCoupon" class="h-9 rounded-[4px] bg-accent px-3 text-[14px] font-medium text-white hover:bg-accent-700">{{ __('Apply coupon') }}</button>
+                                <input id="coupon" type="text" wire:model.live.debounce.300ms="couponInput" wire:keydown.enter.prevent="applyCoupon" placeholder="{{ __('Enter coupon') }}" class="h-full min-w-0 flex-1 bg-transparent px-3 text-[14px] uppercase focus:outline-none" autocomplete="off">
+                                <button type="button" wire:click="applyCoupon" class="h-9 shrink-0 rounded-[4px] bg-accent px-2.5 text-[13px] font-medium whitespace-nowrap text-white hover:bg-accent-700 sm:px-3 sm:text-[14px]">{{ __('Apply coupon') }}</button>
                             </div>
                         @endif
                         @if ($couponMessage)<p class="mt-1.5 text-sm text-red-600" role="alert">{{ $couponMessage }}</p>@endif

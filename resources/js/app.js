@@ -1028,3 +1028,28 @@ document.addEventListener('livewire:navigated', hsWatchSticky);
 // Auto-swipe homepage product carousels: advance one page (2 cards) every 3s, pause on interaction.
 document.querySelectorAll('[data-carousel]').forEach((root)=>{ const track=root.querySelector('[data-carousel-track]'); if(!track) return; let pausedUntil=0; const pause=()=>{pausedUntil=Date.now()+6000;}; ['pointerdown','touchstart','mouseenter','wheel'].forEach(e=>root.addEventListener(e,pause,{passive:true}));
 setInterval(()=>{ if(document.hidden||Date.now()<pausedUntil) return; const r=root.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight) return; const page=track.clientWidth; const max=track.scrollWidth-page; if(max<=10) return; const next=track.scrollLeft>=max-10?0:Math.min(max,track.scrollLeft+page); track.scrollTo({left:next,behavior:'smooth'}); },3000); });
+
+// Wishlist (browser-side, localStorage; synced to the account when signed in).
+document.addEventListener('alpine:init', () => {
+    const KEY = 'hs-wishlist';
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').map(Number).filter((n) => n > 0); } catch { return []; } };
+    Alpine.store('wishlist', {
+        ids: load(),
+        has(id) { return this.ids.includes(Number(id)); },
+        save() { try { localStorage.setItem(KEY, JSON.stringify(this.ids)); } catch {} this.sync(false); },
+        toggle(id) {
+            id = Number(id);
+            this.ids = this.has(id) ? this.ids.filter((x) => x !== id) : [...this.ids, id].slice(0, 60);
+            this.save();
+        },
+        sync(merge) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            if (!token) return;
+            fetch('/wishlist/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ ids: this.ids, merge }) })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((d) => { if (d && Array.isArray(d.ids)) { this.ids = d.ids.map(Number); try { localStorage.setItem(KEY, JSON.stringify(this.ids)); } catch {} } })
+                .catch(() => {});
+        },
+    });
+    Alpine.store('wishlist').sync(true);
+});

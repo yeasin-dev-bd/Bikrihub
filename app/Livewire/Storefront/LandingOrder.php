@@ -70,6 +70,8 @@ class LandingOrder extends Component
 
     public ?string $error = null;
 
+    public bool $acceptTerms = false;
+
     /** Joined this page's pre-order waitlist. */
     public bool $joined = false;
 
@@ -245,6 +247,7 @@ class LandingOrder extends Component
             'districtId' => [settings('checkout.require_district', true) ? 'required' : 'nullable', 'integer', Rule::exists('districts', 'id')->where('is_active', true)],
             'thanaId' => [settings('checkout.require_thana', false) ? 'required' : 'nullable', 'integer', Rule::exists('thanas', 'id')->where('district_id', $this->districtId)],
             'note' => ['nullable', 'string', 'max:500'],
+            'acceptTerms' => ['accepted'],
         ], [], ['name' => __('full name'), 'phone' => __('mobile number'), 'address' => __('address'), 'districtId' => __('district'), 'thanaId' => __('thana / upazila')]);
 
         $offerIds = $this->offers()->pluck('id')->all();
