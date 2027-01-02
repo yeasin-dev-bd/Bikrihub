@@ -5,6 +5,7 @@ namespace App\Domain\Messaging;
 use App\Domain\Messaging\Contracts\SmsGateway;
 use App\Domain\Messaging\Gateways\BulkSmsBdGateway;
 use App\Domain\Messaging\Gateways\LogSmsGateway;
+use App\Domain\Messaging\Gateways\NishchitGateway;
 use App\Domain\Messaging\Models\SmsMessage;
 use App\Domain\Settings\AppMode;
 use App\Domain\Support\Phone;
@@ -14,7 +15,7 @@ use Throwable;
 /**
  * Sends SMS through the configured gateway and logs every message.
  *  - demo mode: the "log" driver (messages appear in storage/logs)
- *  - production: Bulk SMS BD (API key + sender ID from Settings or .env)
+ *  - production: Bulk SMS BD or Nishchit (API key from Settings or .env)
  * Duplicate sends are prevented by `dedupeKey`.
  */
 class SmsService
@@ -30,6 +31,15 @@ class SmsService
 
         if ($driver === 'log' && AppMode::isDemo()) {
             return new LogSmsGateway;
+        }
+
+        if ($driver === 'nishchit') {
+            return new NishchitGateway(
+                settings('sms.nishchit_api_key'),
+                settings('sms.nishchit_prefix'),
+                (bool) settings('sms.trial_own_number_only', false),
+                settings('sms.own_number'),
+            );
         }
 
         return new BulkSmsBdGateway(settings('sms.bulksmsbd_api_key'), settings('sms.bulksmsbd_sender_id'));

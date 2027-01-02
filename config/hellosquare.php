@@ -159,6 +159,7 @@ return [
         'business.name' => env('BUSINESS_NAME'),
         'sms.bulksmsbd_api_key' => env('BULKSMSBD_API_KEY'),
         'sms.bulksmsbd_sender_id' => env('BULKSMSBD_SENDER_ID'),
+        'sms.nishchit_api_key' => env('NISHCHIT_API_KEY'),
         'payments.bkash_base_url' => env('BKASH_BASE_URL'),
         'payments.bkash_username' => env('BKASH_USERNAME'),
         'payments.bkash_password' => env('BKASH_PASSWORD'),

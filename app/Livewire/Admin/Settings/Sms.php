@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Settings;
 use App\Domain\Access\AuditLogger;
 use App\Domain\Access\Permission as P;
 use App\Domain\Messaging\Gateways\BulkSmsBdGateway;
+use App\Domain\Messaging\Gateways\NishchitGateway;
 use App\Domain\Messaging\Models\SmsMessage;
 use App\Domain\Messaging\SmsService;
 use App\Domain\Messaging\SmsTemplates;
@@ -30,6 +31,14 @@ class Sms extends Component
 
     public string $senderId = '';
 
+    public string $nishchitApiKey = '';
+
+    public string $nishchitPrefix = '';
+
+    public bool $trialOwnNumberOnly = false;
+
+    public string $ownNumber = '';
+
     public string $language = 'bn';
 
     /** event => bool */
@@ -49,6 +58,10 @@ class Sms extends Component
         $this->authorize(P::ManageSms->value);
         $this->driver = (string) $s->get('sms.driver', AppMode::isDemo() ? 'log' : 'bulksmsbd');
         $this->senderId = (string) $s->get('sms.bulksmsbd_sender_id', '');
+        $this->nishchitPrefix = (string) $s->get('sms.nishchit_prefix', '');
+        $this->trialOwnNumberOnly = (bool) $s->get('sms.trial_own_number_only', false);
+        $this->ownNumber = (string) $s->get('sms.own_number', '');
+        $this->testPhone = $this->ownNumber;
         $this->language = (string) $s->get('sms.language', 'bn');
         foreach (SmsTemplates::events() as $event => $def) {
             $this->toggles[$event] = SmsTemplates::isEnabled($event);
@@ -62,9 +75,13 @@ class Sms extends Component
     {
         $this->authorize(P::ManageSms->value);
         $this->validate([
-            'driver' => ['required', Rule::in(AppMode::isDemo() ? ['log', 'bulksmsbd'] : ['bulksmsbd'])],
+            'driver' => ['required', Rule::in(AppMode::isDemo() ? ['log', 'bulksmsbd', 'nishchit'] : ['bulksmsbd', 'nishchit'])],
             'apiKey' => ['nullable', 'string', 'max:255'],
             'senderId' => ['nullable', 'string', 'max:20'],
+            'nishchitApiKey' => ['nullable', 'string', 'max:255'],
+            'nishchitPrefix' => ['nullable', 'string', 'max:60'],
+            'trialOwnNumberOnly' => ['boolean'],
+            'ownNumber' => ['nullable', 'string', 'max:20'],
             'language' => ['required', Rule::in(['bn', 'en'])],
             'templates.*' => ['required', 'string', 'max:480'],
         ], ['templates.*.required' => 'Message text cannot be empty.']);
@@ -77,6 +94,15 @@ class Sms extends Component
         if (trim($this->apiKey) !== '' && ! $s->isOverriddenByEnv('sms.bulksmsbd_api_key')) {
             $s->set('sms.bulksmsbd_api_key', trim($this->apiKey), secret: true);
             $this->apiKey = '';
+        }
+        $s->set('sms.nishchit_prefix', trim($this->nishchitPrefix) ?: null);
+        $s->set('sms.trial_own_number_only', $this->trialOwnNumberOnly);
+        $own = Phone::normalize($this->ownNumber);
+        $s->set('sms.own_number', $own);
+        $this->ownNumber = $own ?? '';
+        if (trim($this->nishchitApiKey) !== '' && ! $s->isOverriddenByEnv('sms.nishchit_api_key')) {
+            $s->set('sms.nishchit_api_key', trim($this->nishchitApiKey), secret: true);
+            $this->nishchitApiKey = '';
         }
         foreach ($this->toggles as $event => $on) {
             $s->set('sms.notify_'.$event, (bool) $on);
@@ -108,7 +134,7 @@ class Sms extends Component
     {
         $this->authorize(P::ManageSms->value);
         $gateway = $sms->gateway();
-        $value = $gateway instanceof BulkSmsBdGateway ? $gateway->balance() : null;
+        $value = $gateway instanceof BulkSmsBdGateway || $gateway instanceof NishchitGateway ? $gateway->balance() : null;
         $this->balance = $value === null ? 'Not available (check the API key)' : '৳'.number_format($value, 2);
     }
 
@@ -125,6 +151,8 @@ class Sms extends Component
             'events' => SmsTemplates::events(),
             'apiKeySaved' => filled(settings('sms.bulksmsbd_api_key')),
             'apiKeyEnv' => settings()->isOverriddenByEnv('sms.bulksmsbd_api_key'),
+            'nishchitApiKeySaved' => filled(settings('sms.nishchit_api_key')),
+            'nishchitApiKeyEnv' => settings()->isOverriddenByEnv('sms.nishchit_api_key'),
             'messages' => SmsMessage::query()->latest('id')->paginate(10),
             'demo' => AppMode::isDemo(),
             'available' => app(SmsService::class)->isAvailable(),

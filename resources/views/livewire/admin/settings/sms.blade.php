@@ -14,6 +14,7 @@
                         <x-admin.settings-field label="Provider" for="driver" error="driver">
                             <select id="driver" class="input" wire:model.live="driver">
                                 <option value="bulksmsbd">BulkSMSBD</option>
+                                <option value="nishchit">Nishchit</option>
                                 @if ($demo)<option value="log">Demo: write messages to the log only</option>@endif
                             </select>
                         </x-admin.settings-field>
@@ -28,6 +29,22 @@
                             <input id="apiKey" class="input" type="password" wire:model="apiKey" autocomplete="off" placeholder="{{ $apiKeySaved ? '•••••••• saved — type to replace' : '' }}">
                         @endif
                     </x-admin.settings-field>
+                    @if ($driver === 'nishchit')
+                        <x-admin.settings-field label="Nishchit API key" for="nishchitApiKey" error="nishchitApiKey" help="Stored encrypted, never shown again.">
+                            @if ($nishchitApiKeyEnv)
+                                <input class="input" type="text" value="Set in the .env file" disabled>
+                            @else
+                                <input id="nishchitApiKey" class="input" type="password" wire:model="nishchitApiKey" autocomplete="off" placeholder="{{ $nishchitApiKeySaved ? '•••••••• saved — type to replace' : 'Paste Nishchit API key' }}">
+                            @endif
+                        </x-admin.settings-field>
+                        <x-admin.settings-field label="Sender / prefix note" for="nishchitPrefix" error="nishchitPrefix" help="Optional text added before every message, e.g. your shop name. Leave empty if Nishchit already adds a sender name.">
+                            <input id="nishchitPrefix" class="input" type="text" wire:model="nishchitPrefix" placeholder="e.g. Bikri Hub:">
+                        </x-admin.settings-field>
+                        <x-admin.settings-field label="Your verified own number" for="ownNumber" error="ownNumber" help="The number verified on your Nishchit trial account. Test SMS goes here.">
+                            <input id="ownNumber" class="input" type="text" inputmode="tel" wire:model="ownNumber" placeholder="01XXXXXXXXX">
+                        </x-admin.settings-field>
+                        <x-admin.settings-switch label="Trial: own number only (block other numbers until top-up)" wire:model="trialOwnNumberOnly" />
+                    @endif
                     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
                         @if ($available)<span class="chip c-active">Connected</span>@else<span class="chip c-draft">Not connected</span>@endif
                         @if ($balance)
@@ -43,7 +60,7 @@
                             <option value="en">English</option>
                         </select>
                     </x-admin.settings-field>
-                    <p class="help">HelloSquare sends SMS through <a href="https://bulksmsbd.net/" target="_blank" rel="noopener noreferrer" class="link">Bulk SMS BD</a>. Get your API key and sender ID from their dashboard, and add this server's IP to their IP whitelist. We are not sponsored by them: it is the provider we have tested end to end. Other providers need a developer to add a driver (see docs/guides/SMS.md).</p>
+                    <p class="help">Providers: Bulk SMS BD or Nishchit. HelloSquare sends SMS through <a href="https://bulksmsbd.net/" target="_blank" rel="noopener noreferrer" class="link">Bulk SMS BD</a>. Get your API key and sender ID from their dashboard, and add this server's IP to their IP whitelist. We are not sponsored by them: it is the provider we have tested end to end. Other providers need a developer to add a driver (see docs/guides/SMS.md).</p>
                 </x-admin.settings-card>
 
                 <x-admin.settings-card title="Template: order confirmed">
