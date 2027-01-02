@@ -35,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('addon-asset');
             // Ordering API and MCP endpoint for AI agents (no session, no CSRF token).
             Route::middleware('api')->group(base_path('routes/agents.php'));
+            // Internal API for the owner's MCP server (token-guarded, off by default).
+            Route::middleware('api')->prefix('api')->group(base_path('routes/internal.php'));
 
             Route::middleware(['web', UseAdminLocale::class, 'auth', 'staff.active'])
                 ->prefix(config('hellosquare.admin_path'))
