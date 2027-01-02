@@ -488,7 +488,7 @@
 
                     @endphp
                     <section class="card" aria-label="Fraud check">
-                        <div class="card-h">Fraud check @if ($level)<span class="risk {{ $level[0] }} sp" style="font-weight:500">{{ $level[1] }}</span>@endif</div>
+                        <div class="card-h">Fraud check @if ($level ?? null)<span class="risk {{ $level[0] }} sp" style="font-weight:500">{{ $level[1] }}</span>@endif</div>
                         <div style="padding:20px;display:flex;gap:20px;align-items:center">
                             <x-admin.success-ring :percent="$courierSummary['percent'] ?? null" :size="84" :stroke="4.3" title="Parcels received at couriers" />
                             <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
@@ -506,7 +506,7 @@
                         </div>
                         @if ($risk)
                             <div style="padding:0 20px 20px;display:flex;flex-direction:column;gap:6px">
-                                <p class="sub">Checkout risk score <b class="v">{{ $risk->score }}</b> / 100 @if ($decision)· {{ $decision->label() }}@endif</p>
+                                <p class="sub">Checkout risk score <b class="v">{{ $risk->score }}</b> / 100 @if ($decision ?? null)· {{ $decision->label() }}@endif</p>
                                 @if ($risk->reasons)
                                     <details><summary class="k" style="cursor:pointer">Why</summary>
                                         <ul class="k" style="margin-top:4px;padding-left:20px;list-style:disc">@foreach ($risk->reasons as $r)<li>{{ $r }}</li>@endforeach</ul>
