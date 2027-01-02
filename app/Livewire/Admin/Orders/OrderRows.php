@@ -150,7 +150,9 @@ class OrderRows
                 : ($managed ? 'In EcomDrive' : 'Book a courier'),
             OrderStatus::Shipped, OrderStatus::FailedDelivery => $parcel ? Str::headline($parcel->courier).' '.$parcel->consignment_id : $o->status->hint(),
             OrderStatus::Delivered, OrderStatus::PartialDelivered => 'Delivered '.($o->delivered_at?->format('d M') ?? '').($o->payment_status === 'paid' ? ', paid' : ''),
-            OrderStatus::Returned => $o->return_condition === 'damaged' ? 'Came back damaged' : 'Back in stock',
+            OrderStatus::Returned => trim('Returned '.($o->returned_at?->format('d M') ?? '')
+                .($o->return_reason ? ' · '.\App\Domain\Orders\OrderStatusService::returnReasonLabel($o->return_reason) : '')
+                .' · '.($o->return_condition === 'damaged' ? 'Came back damaged' : 'Back in stock')),
             OrderStatus::Cancelled => 'Cancelled '.($o->cancelled_at?->format('d M') ?? ''),
             default => $o->status->hint(),
         };
@@ -207,6 +209,7 @@ class OrderRows
             // Staff discount and staff edits, so a hand-made change is seen at a glance.
             $o->staff_discount > 0 ? ['Staff discount '.Money::format($o->staff_discount).($o->discountGiver ? ' · '.$o->discountGiver->name : ''), 'ol-tag'] : null,
             $o->edited_at ? ['Edited'.($o->editor ? ' by '.$o->editor->name : ''), 'ol-tag ol-tag-edit'] : null,
+            $o->status === OrderStatus::Returned && $o->returned_at ? ['Returned '.$o->returned_at->format('d M'), 'bad'] : null,
             $o->return_condition === 'damaged' && $o->status !== OrderStatus::Returned ? ['Came back damaged', 'bad'] : null,
             // Print mark (invoice or sticker printed from the Print menu), shown while the parcel is being packed or sent.
             in_array($o->status, [...$packing, OrderStatus::Shipped], true)

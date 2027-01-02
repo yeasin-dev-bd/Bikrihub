@@ -54,6 +54,8 @@ class Show extends Component
 
     public string $returnCondition = 'restock';
 
+    public string $returnReason = 'customer_refused';
+
     /** "Correct status": move to any status to fix a mistake. */
     public string $correctTo = '';
 
@@ -107,6 +109,7 @@ class Show extends Component
             $this->askCorrection = $correction;
             $this->followUpAt = $this->followUpAt ?: now()->addDay()->setTime(10, 0)->format('Y-m-d\TH:i');
             $this->returnCondition = 'restock';
+            $this->returnReason = 'customer_refused';
             $this->resetErrorBag();
 
             return;
@@ -116,7 +119,10 @@ class Show extends Component
             $this->validate(['followUpAt' => ['required', 'date', 'after:now']], ['followUpAt.after' => 'Pick a date and time in the future.']);
         }
         if ($target === OrderStatus::Returned) {
-            $this->validate(['returnCondition' => ['required', Rule::in(OrderStatusService::RETURN_CONDITIONS)]]);
+            $this->validate([
+                'returnCondition' => ['required', Rule::in(OrderStatusService::RETURN_CONDITIONS)],
+                'returnReason' => ['required', Rule::in(array_keys(OrderStatusService::RETURN_REASONS))],
+            ], ['returnReason.required' => 'Choose why the parcel came back.']);
         }
 
         try {
@@ -125,6 +131,7 @@ class Show extends Component
                 correction: $correction,
                 followUpAt: $target === OrderStatus::Scheduled ? Carbon::parse($this->followUpAt) : null,
                 returnCondition: $target === OrderStatus::Returned ? $this->returnCondition : 'restock',
+                returnReason: $target === OrderStatus::Returned ? $this->returnReason : null,
             );
         } catch (InvalidArgumentException $e) {
             $this->addError('status', $e->getMessage());
@@ -138,6 +145,7 @@ class Show extends Component
 
         $this->reset('statusNote', 'askStatus', 'askCorrection', 'followUpAt', 'correctTo');
         $this->returnCondition = 'restock';
+        $this->returnReason = 'customer_refused';
         session()->flash('status', 'Status changed to '.$target->label().'.');
     }
 

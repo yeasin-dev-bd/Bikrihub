@@ -550,7 +550,10 @@ class Index extends Component
             ->when($this->sort === 'total_high', fn ($q) => $q->orderByDesc('total')->latest('placed_at'))
             ->when($this->sort === 'total_low', fn ($q) => $q->orderBy('total')->latest('placed_at'))
             ->when($this->sort === 'risk', fn ($q) => $q->orderByRaw('risk_score is null')->orderByDesc('risk_score')->latest('placed_at'))
-            ->when(! in_array($this->sort, ['oldest', 'total_high', 'total_low', 'risk'], true), fn ($q) => $q->latest('placed_at'));
+            // Returned tab (default sort): newest return first, so today's returns are on top.
+            ->when($this->status === OrderStatus::Returned->value && ! in_array($this->sort, ['oldest', 'total_high', 'total_low', 'risk'], true),
+                fn ($q) => $q->orderByRaw('returned_at is null')->latest('returned_at')->latest('placed_at'))
+            ->when($this->status !== OrderStatus::Returned->value && ! in_array($this->sort, ['oldest', 'total_high', 'total_low', 'risk'], true), fn ($q) => $q->latest('placed_at'));
     }
 
     /** A Y-m-d date from the URL; anything else is ignored. */

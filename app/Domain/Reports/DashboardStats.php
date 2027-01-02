@@ -375,6 +375,21 @@ class DashboardStats
         ];
     }
 
+    /**
+     * Parcels that came back: today and this month (Asia/Dhaka), by returned_at.
+     *
+     * @return array{today: int, month: int}
+     */
+    public function returns(): array
+    {
+        $now = CarbonImmutable::now('Asia/Dhaka');
+
+        return [
+            'today' => (int) Order::query()->where('returned_at', '>=', $now->startOfDay())->count(),
+            'month' => (int) Order::query()->where('returned_at', '>=', $now->startOfMonth())->count(),
+        ];
+    }
+
     /** "Sales growth" chart spans: days per line. */
     public const GROWTH_SPANS = ['weekly' => 7, 'monthly' => 30];
 

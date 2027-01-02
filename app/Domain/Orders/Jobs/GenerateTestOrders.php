@@ -166,7 +166,8 @@ class GenerateTestOrders implements ShouldQueue
             default => [],
         };
         foreach ($flow as $next) {
-            $order = $status->transition($order, $next, $by, 'Test order');
+            $order = $status->transition($order, $next, $by, 'Test order',
+                returnReason: $next === OrderStatus::Returned ? array_rand(OrderStatusService::RETURN_REASONS) : null);
         }
         if ($target === 'delivered_paid' && $by) {
             $order->refresh();

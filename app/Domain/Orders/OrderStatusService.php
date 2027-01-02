@@ -34,16 +34,33 @@ class OrderStatusService
     /** @throws InvalidArgumentException|InsufficientStock */
     public const RETURN_CONDITIONS = ['restock', 'damaged'];
 
-    public function transition(Order $order, OrderStatus $to, ?User $by = null, ?string $note = null, bool $correction = false, ?CarbonInterface $followUpAt = null, string $returnCondition = 'restock'): Order
+    /** Why a parcel came back, chosen when marking Returned. Key => label shown to staff. */
+    public const RETURN_REASONS = [
+        'customer_refused' => 'Customer refused',
+        'wrong_address_phone' => 'Wrong address/phone',
+        'product_issue' => 'Product issue',
+        'customer_unreachable' => 'Customer unreachable',
+        'other' => 'Other',
+    ];
+
+    public static function returnReasonLabel(?string $reason): ?string
+    {
+        return $reason ? (self::RETURN_REASONS[$reason] ?? $reason) : null;
+    }
+
+    public function transition(Order $order, OrderStatus $to, ?User $by = null, ?string $note = null, bool $correction = false, ?CarbonInterface $followUpAt = null, string $returnCondition = 'restock', ?string $returnReason = null): Order
     {
         if (! in_array($returnCondition, self::RETURN_CONDITIONS, true)) {
             throw new InvalidArgumentException('Choose whether the returned goods are fine or damaged.');
+        }
+        if ($returnReason !== null && ! isset(self::RETURN_REASONS[$returnReason])) {
+            throw new InvalidArgumentException('Choose why the parcel came back.');
         }
         if ($to === OrderStatus::Scheduled && ! $followUpAt) {
             throw new InvalidArgumentException('Pick the date to follow up this order.');
         }
 
-        [$updated, $from] = DB::transaction(function () use ($order, $to, $by, $note, $correction, $followUpAt, $returnCondition) {
+        [$updated, $from] = DB::transaction(function () use ($order, $to, $by, $note, $correction, $followUpAt, $returnCondition, $returnReason) {
             /** @var Order $locked */
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             $from = $locked->status;
@@ -80,6 +97,18 @@ class OrderStatusService
                 }
                 $locked->stock_restored = false;
                 $locked->return_condition = null;
+                $locked->return_reason = null;
+                $locked->returned_at = null;
+            }
+
+            // Return facts are recorded however Returned was reached (normal step or correction).
+            if ($to === OrderStatus::Returned) {
+                $locked->return_condition = $returnCondition;
+                $locked->return_reason = $returnReason;
+                $locked->returned_at = now();
+                if ($returnReason) {
+                    $note = trim('Return reason: '.self::RETURN_REASONS[$returnReason].'. '.($note ?? ''));
+                }
             }
 
             // Timestamps

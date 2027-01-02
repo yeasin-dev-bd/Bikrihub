@@ -142,6 +142,14 @@
                             @endif
                         </span></div>
                     </div>
+                    @if ($returns)
+                        <a href="{{ route('admin.orders.index', ['status' => 'returned']) }}" wire:navigate class="card" style="padding:16px 20px;display:flex;gap:16px;align-items:center;flex:1" data-card="returned" title="See returned orders, newest return first">
+                            <span class="tile t-violet"><x-admin.lucide name="undo" class="i i-lg" width="22" height="22" /></span>
+                            <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="sub">Returned today</span>
+                                <span style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="num">{{ number_format($returns['today']) }}</span><span class="sub">{{ number_format($returns['month']) }} this month</span></span>
+                                <span class="link k">See returned orders</span></div>
+                        </a>
+                    @endif
                 </div>
             @endif
         </section>

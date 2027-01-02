@@ -4,6 +4,7 @@ namespace App\Domain\Messaging\Jobs;
 
 use App\Domain\Messaging\Telegram\TelegramBot;
 use App\Domain\Orders\Models\Order;
+use App\Domain\Orders\OrderStatusService;
 use App\Domain\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -115,6 +116,17 @@ class SendTelegramAlert implements ShouldQueue
                 $field('Note', (string) str($order->customer_note)->limit(200));
             }
         }
+        if ($event === 'order_returned') {
+            if ($order->return_reason) {
+                $field('Reason', (string) OrderStatusService::returnReasonLabel($order->return_reason));
+            }
+            if ($order->return_condition) {
+                $field('Condition', $order->return_condition === 'damaged' ? 'Damaged (loss)' : 'Good, back in stock');
+            }
+            if ($order->returned_at) {
+                $field('Returned', $order->returned_at->format('j M Y, g:i a'));
+            }
+        }
         // Price lines, always in this order: Selling Price, Delivery Charge, Total.
         $field('Selling Price', Money::format($order->subtotal));
         $field('Delivery Charge', Money::format($order->delivery_charge));
@@ -126,7 +138,9 @@ class SendTelegramAlert implements ShouldQueue
         if ($event === 'payment_received') {
             $field('Paid', Money::format($order->paid_amount));
         }
-        $lines[] = '<a href="'.$e(url(admin_path('orders/'.$order->order_number))).'">Open order</a>';
+        // Direct link to this order in admin (for a return: the returned order itself).
+        $lines[] = '<a href="'.$e(url(admin_path('orders/'.$order->order_number))).'">'
+            .($event === 'order_returned' ? 'View returned order' : 'Open order').'</a>';
 
         return implode("\n", $lines);
     }

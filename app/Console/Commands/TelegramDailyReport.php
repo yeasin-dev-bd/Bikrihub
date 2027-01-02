@@ -29,7 +29,7 @@ class TelegramDailyReport extends Command
             'New orders' => (string) $orders->count(),
             'Delivered' => (string) $by([OrderStatus::Delivered, OrderStatus::PartialDelivered]),
             'Cancelled' => (string) $by([OrderStatus::Cancelled]),
-            'Returned' => (string) $by([OrderStatus::Returned, OrderStatus::Returning, OrderStatus::FailedDelivery]),
+            'Returned today' => (string) Order::query()->where('returned_at', '>=', $today)->count(),
             'Order value' => Money::format((int) $orders->sum('total')),
         ]));
 

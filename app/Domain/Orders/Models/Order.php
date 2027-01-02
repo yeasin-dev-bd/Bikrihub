@@ -50,6 +50,8 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $tracking_context
  * @property bool $stock_restored
  * @property string|null $return_condition restock | damaged (set when marked Returned)
+ * @property string|null $return_reason key of OrderStatusService::RETURN_REASONS
+ * @property Carbon|null $returned_at when the parcel came back (marked Returned)
  * @property bool $is_preorder
  * @property int|null $advance_percent pre-order advance asked for (50 or 100)
  * @property Carbon $placed_at
@@ -94,6 +96,7 @@ class Order extends Model
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'returned_at' => 'datetime',
             'printed_at' => 'datetime',
             'edited_at' => 'datetime',
             'print_count' => 'integer',

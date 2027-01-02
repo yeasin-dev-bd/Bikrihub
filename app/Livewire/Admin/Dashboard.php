@@ -102,6 +102,7 @@ class Dashboard extends Component
             'sources' => $can['orders'] ? $stats->sources() : [],
             'recent' => $can['orders'] ? $stats->recent() : collect(),
             'newLastHour' => $can['orders'] ? $stats->newLastHour() : 0,
+            'returns' => $can['orders'] ? $stats->returns() : null,
             'canCreate' => $user->can(P::CreateOrders->value),
         ]);
     }

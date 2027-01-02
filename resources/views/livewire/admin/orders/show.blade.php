@@ -89,6 +89,15 @@
                         @error('followUpAt')<p class="err">{{ $message }}</p>@enderror
                     </div>
                 @else
+                    <div class="field" style="max-width:360px">
+                        <label for="returnReason">Why did the parcel come back?</label>
+                        <select id="returnReason" wire:model="returnReason" class="input" style="height:40px">
+                            @foreach (\App\Domain\Orders\OrderStatusService::RETURN_REASONS as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('returnReason')<p class="err">{{ $message }}</p>@enderror
+                    </div>
                     <fieldset style="display:flex;flex-direction:column;gap:8px">
                         <legend class="v" style="margin-bottom:8px">How did the returned parcel come back?</legend>
                         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
@@ -144,6 +153,13 @@
                     </div>
                     @if ($canSeePhone)<x-admin.contact-buttons :phone="$order->shipping_phone" :name="$order->shipping_name" :order="$order->order_number" :order-id="$order->id" size="lg" />@endif
                 </div>
+                @if ($order->status === OrderStatus::Returned || $order->returned_at)
+                    <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px" aria-label="Return details">
+                        <p class="v">Returned{{ $order->returned_at ? ' '.$order->returned_at->format('j M Y, g:i a') : '' }}</p>
+                        @if ($order->return_reason)<p class="sub">Reason: {{ \App\Domain\Orders\OrderStatusService::returnReasonLabel($order->return_reason) }}</p>@endif
+                        @if ($order->return_condition)<p class="sub">Condition: {{ $order->return_condition === 'damaged' ? 'Damaged (loss)' : 'Good, back in stock' }}</p>@endif
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -198,7 +214,7 @@
                     @error('payment')<p class="err">{{ $message }}</p>@enderror
                 @endif
                 @if ($order->follow_up_at && $order->status === OrderStatus::Scheduled)<p class="help">Follow up {{ $order->follow_up_at->format('d M Y, h:i A') }}.</p>@endif
-                @if ($order->return_condition)<p class="help">Came back {{ $order->return_condition === 'damaged' ? 'damaged (loss)' : 'in good condition (back in stock)' }}.</p>@endif
+                @if ($order->return_condition)<p class="help">Returned{{ $order->returned_at ? ' '.$order->returned_at->format('d M') : '' }}{{ $order->return_reason ? ' · '.\App\Domain\Orders\OrderStatusService::returnReasonLabel($order->return_reason) : '' }} · {{ $order->return_condition === 'damaged' ? 'damaged (loss)' : 'good, back in stock' }}.</p>@endif
             </div>
         </section>
 
