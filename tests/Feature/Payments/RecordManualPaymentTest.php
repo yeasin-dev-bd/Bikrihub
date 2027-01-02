@@ -71,13 +71,16 @@ it('refuses more than the amount due and a reused transaction id', function () {
     expect($order->fresh()->paid_amount)->toBe(10000);
 });
 
-it('marks paid from the admin order page with the due amount prefilled', function () {
+it('marks paid from the admin order page with the amount locked to the full due', function () {
     $order = codOrderForPayment();
     Livewire::actingAs(staff(Role::Admin))->test(Show::class, ['order' => $order])
-        ->assertSee('Record payment')
+        ->assertSee('Amount is locked')
+        ->assertDontSee('part payment')
+        ->assertDontSee('wire:model="payAmount"', false)
         ->assertSee('Mark as paid')
         ->call('recordPayment')
         ->assertHasNoErrors();
     expect($order->fresh()->payment_status)->toBe('paid')
+        ->and($order->fresh()->paid_amount)->toBe($order->total)
         ->and($order->fresh()->amountDue())->toBe(0);
 });

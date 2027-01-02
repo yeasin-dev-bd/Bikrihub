@@ -171,17 +171,16 @@
                         @if ($due > 0 && $canUpdate)
                             {{-- Money in hand (COD cash collected, bKash/Nagad verified, cash): record it here. --}}
                             <div style="display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px">
-                                <p class="v">Record payment</p>
+                                <p class="v">Mark as paid</p>
                                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-                                    <input type="text" inputmode="decimal" wire:model="payAmount" class="input" style="width:130px;height:36px" aria-label="Amount received in taka">
+                                    <span class="v" aria-label="Amount due (locked)">{{ Money::format($due) }}</span>
                                     <select wire:model="payMethod" class="input" style="width:210px;height:36px" aria-label="Payment method">
                                         @foreach ($payMethods as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
                                     </select>
                                     <input type="text" wire:model="payNote" placeholder="TrxID / note (optional)" class="input" style="flex:1 1 180px;height:36px" aria-label="Transaction ID or note">
                                     <button type="button" wire:click="recordPayment" wire:confirm="Record this payment as received?" class="btn btn-primary">Mark as paid</button>
                                 </div>
-                                <p class="help">Amount is the full {{ Money::format($due) }} due — type a smaller amount for a part payment. A Telegram “Payment received” alert is sent.</p>
-                                @error('payAmount')<p class="err">{{ $message }}</p>@enderror
+                                <p class="help">Amount is locked to the full {{ Money::format($due) }} due and cannot be changed. A Telegram “Payment received” alert is sent.</p>
                                 @error('payMethod')<p class="err">{{ $message }}</p>@enderror
                                 @error('payNote')<p class="err">{{ $message }}</p>@enderror
                                 @error('payment')<p class="err">{{ $message }}</p>@enderror
