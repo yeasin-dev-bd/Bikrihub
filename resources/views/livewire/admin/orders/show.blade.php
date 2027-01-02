@@ -361,21 +361,7 @@
                                     @endforeach
                                 </div>
                             @endif
-                            <details>
-                                            <summary class="k" style="cursor:pointer;font-weight:500">Refund</summary>
-                                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-                                                <input type="text" inputmode="decimal" wire:model="refundAmount" placeholder="Amount ৳" class="input" style="width:110px;height:32px" aria-label="Refund amount">
-                                                <input type="text" wire:model="refundReason" placeholder="Reason" class="input" style="width:220px;height:32px" aria-label="Refund reason">
-                                                <button type="button" wire:click="refundPayment({{ $p->id }})" wire:confirm="Refund this amount to the customer?" class="btn btn-danger btn-sm">Refund</button>
-                                            </div>
-                                            @error('refundAmount')<p class="err">{{ $message }}</p>@enderror
-                                            @error('refundReason')<p class="err">{{ $message }}</p>@enderror
-                                        </details>
-                                    @endif
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
+                        </div>
                 </section>
 
                 <section class="card" aria-label="Activity">
