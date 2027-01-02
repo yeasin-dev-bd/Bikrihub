@@ -1,4 +1,4 @@
-<div class="p-4 md:p-6"><h1 class="text-2xl font-bold">Orders — Delivery Status</h1>
+<div class="p-4 md:p-6" wire:poll.10s.visible><h1 class="text-2xl font-bold">Orders — Delivery Status</h1>
 <p class="mt-1 text-sm text-gray-500">Change status or ShopBase Order ID; saves immediately.</p>
 @if($saved)<p class="mt-3 rounded bg-green-50 px-3 py-2 font-semibold text-green-700">{{ $saved }}</p>@endif
 <div class="mt-5 space-y-4">@forelse($orders as $o)
@@ -12,6 +12,6 @@
 <select class="mt-1 w-full rounded border p-2" wire:change="updateStatus({{ $o->id }}, $event.target.value)">
 @foreach($statuses as $v=>$label)<option value="{{ $v }}" @selected(($o->delivery_status ?? 'pending')===$v)>{{ $label }}</option>@endforeach</select></label>
 <label class="block text-sm font-semibold">ShopBase Order ID
-<input class="mt-1 w-full rounded border p-2" value="{{ $o->shopbase_order_id }}" placeholder="Enter ShopBase order ID" wire:change="updateShopbaseId({{ $o->id }}, $event.target.value)"></label></div>
+<input wire:ignore.self class="mt-1 w-full rounded border p-2" value="{{ $o->shopbase_order_id }}" placeholder="Enter ShopBase order ID" wire:change="updateShopbaseId({{ $o->id }}, $event.target.value)"></label></div>
 </div></article>@empty<p class="rounded border bg-white p-6">No orders yet. New orders will appear here.</p>@endforelse</div>
 <div class="mt-5">{{ $orders->links() }}</div></div>

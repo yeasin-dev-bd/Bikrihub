@@ -67,6 +67,7 @@
             </div>
         @endif
 
+        <div wire:poll.5s.visible>
         <h2 class="mt-8 text-[20px] font-bold text-[#232930]">{{ __('My orders') }}</h2>
         <div class="mt-3 flex flex-wrap gap-2">
             @foreach (['all' => __('All'), 'active' => __('To receive'), 'delivered' => __('Delivered'), 'closed' => __('Cancelled / returned')] as $tab => $tabLabel)
@@ -107,6 +108,7 @@
                 <div class="mt-4">{{ $orders->links() }}</div>
             @endif
         @endif
+        </div>
 
         @if ($questions->isNotEmpty())
             <h2 class="mt-8 text-[20px] font-bold text-[#232930]">{{ __('My questions') }}</h2>

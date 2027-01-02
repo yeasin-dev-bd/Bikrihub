@@ -3,7 +3,7 @@
     use App\Domain\Support\Money;
     $steps = [OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Shipped, OrderStatus::Delivered];
 @endphp
-<div class="mt-6">
+<div class="mt-6" @if ($stage === 'result') wire:poll.5s.visible @endif>
     @if ($stage === 'form')
         <p class="text-stone-600">{{ __('Enter the mobile number you ordered with. Order number is optional.') }}</p>
         <form wire:submit="find" class="mt-5 grid gap-4 rounded-2xl border border-stone-200 p-4 sm:grid-cols-2 sm:p-6">

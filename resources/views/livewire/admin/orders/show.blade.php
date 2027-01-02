@@ -59,7 +59,7 @@
     };
 @endphp
 
-<div style="display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:20px" wire:poll.10s.visible>
     <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.dashboard') }}" wire:navigate>Home</a>{!! $chev !!}<a href="{{ route('admin.orders.index') }}" wire:navigate>Orders</a>{!! $chev !!}<b>Order #{{ $order->order_number }}</b></nav>
     <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h1 class="h1">Order #{{ $order->order_number }}</h1><span class="{{ $order->status->chipClass() }}" title="{{ $order->status->hint() }}">{{ $order->status->label() }}</span>@if ($order->staff_discount > 0)<span class="ol-tag xs" title="Given by {{ $order->discountGiver?->name ?? 'staff' }}">Staff discount {{ Money::format($order->staff_discount) }}</span>@endif @if ($order->edited_at)<span class="ol-tag ol-tag-edit xs" title="{{ $order->edited_at->format('d M, h:i A') }} · see History for what changed">Edited{{ $order->editor ? ' by '.$order->editor->name : '' }}</span>@endif</div>

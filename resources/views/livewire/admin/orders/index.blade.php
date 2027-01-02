@@ -17,7 +17,7 @@
     $pages = range($startPage, min($last, $startPage + 4));
 @endphp
 
-<div style="display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:20px" wire:poll.10s.visible>
     <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
         <div style="display:flex;flex-direction:column;gap:4px">
             <h1 class="h1">Orders</h1>
