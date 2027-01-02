@@ -74,7 +74,7 @@ class GenerateTestOrders implements ShouldQueue
         $by = User::query()->find($this->userId);
         $districts = District::query()->with(['thanas' => fn ($q) => $q->orderBy('id')])->orderBy('id')->get();
         $products = Product::query()->visible()->with(['variants' => fn ($q) => $q->where('is_active', true)])->get()
-            ->filter(fn (Product $p) => $p->type !== 'variable' || $p->variants->isNotEmpty())
+            ->filter(fn (Product $p) => $p->variants->isNotEmpty() || ! $p->options()->exists())
             ->values();
 
         $progress = ['total' => $this->count, 'created' => 0, 'failed' => 0, 'done' => false,
@@ -136,7 +136,7 @@ class GenerateTestOrders implements ShouldQueue
 
         /** @var Product $product */
         $product = $products->random();
-        $variantId = $product->type === 'variable' ? $product->variants->random()->id : null;
+        $variantId = $product->variants->isNotEmpty() ? $product->variants->random()->id : null;
         $district = $districts->random();
         $thanaId = $district->thanas->isNotEmpty() ? $district->thanas->random()->id : null;
 
