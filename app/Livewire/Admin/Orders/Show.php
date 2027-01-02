@@ -85,6 +85,9 @@ class Show extends Component
         $this->authorize(P::ManageOrders->value);
         $this->orderId = $order->id;
         $this->assignTo = $order->assigned_to;
+        $this->payAmount = self::takaInput($order->amountDue());
+        $method = strtolower((string) $order->payment_method);
+        $this->payMethod = isset(PaymentService::MANUAL_METHODS[$method]) ? $method : 'cod';
     }
 
     private function order(): Order
@@ -245,6 +248,43 @@ class Show extends Component
             $shipments->cancel($shipment, auth()->user());
         } catch (CourierException $e) {
             $this->addError('courier', $e->getMessage());
+        }
+    }
+
+    /** "Record payment" form: amount defaults to the full amount still due. */
+    public string $payAmount = '';
+
+    public string $payMethod = 'cod';
+
+    public string $payNote = '';
+
+    private static function takaInput(int $poisha): string
+    {
+        return $poisha % 100 === 0 ? (string) intdiv($poisha, 100) : number_format($poisha / 100, 2, '.', '');
+    }
+
+    /** Mark money as received (COD cash, bKash/Nagad, cash) — full due or a part of it. */
+    public function recordPayment(PaymentService $payments): void
+    {
+        $this->authorize(P::UpdateOrderStatus->value);
+        $this->validate([
+            'payAmount' => ['required', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
+            'payMethod' => ['required', Rule::in(array_keys(PaymentService::MANUAL_METHODS))],
+            'payNote' => ['nullable', 'string', 'max:255'],
+        ], [], ['payAmount' => 'amount received', 'payMethod' => 'payment method', 'payNote' => 'note / TrxID']);
+        try {
+            $payment = $payments->recordManual(
+                $this->order(), Money::toPoisha($this->payAmount), $this->payMethod,
+                // A TrxID-looking note is stored as the transaction id so it cannot be reused.
+                preg_match('/^[A-Za-z0-9]{8,20}$/', trim($this->payNote)) ? trim($this->payNote) : null,
+                trim($this->payNote) ?: null, auth()->user(),
+            );
+            $due = $this->order()->amountDue();
+            $this->payAmount = self::takaInput($due);
+            $this->payNote = '';
+            session()->flash('status', 'Payment recorded: '.Money::format($payment->amount).($due > 0 ? ' — '.Money::format($due).' still due.' : ' — order paid in full.'));
+        } catch (PaymentException $e) {
+            $this->addError('payment', $e->getMessage());
         }
     }
 
@@ -448,6 +488,7 @@ class Show extends Component
             'canSeeCustomer' => $user->can(P::ManageCustomers->value),
             'staff' => User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'paymentAttempts' => Payment::query()->with('refunds')->where('order_id', $order->id)->latest('id')->get(),
+            'payMethods' => PaymentService::MANUAL_METHODS,
             'canRefund' => $user->can(P::ManagePaymentGateways->value),
             'shipments' => $shipments = Shipment::query()->with('events')->where('order_id', $order->id)->latest('id')->get(),
             'allCouriers' => app(CourierManager::class)->drivers(),

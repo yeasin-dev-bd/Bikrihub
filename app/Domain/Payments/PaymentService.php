@@ -285,6 +285,64 @@ class PaymentService
         return $payment->refresh();
     }
 
+    /** Methods staff can record by hand on the order page (money already in hand). */
+    public const MANUAL_METHODS = ['cod' => 'Cash on delivery (COD)', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'cash' => 'Cash'];
+
+    /**
+     * Staff record money received outside a gateway: COD cash collected, a bKash/Nagad
+     * Send Money they verified, or cash in the shop. Creates a paid payment record and
+     * applies it to the order (partial amounts allowed), firing PaymentReceived so the
+     * Telegram "Payment received" alert and SMS go out like any other payment.
+     *
+     * @throws PaymentException
+     */
+    public function recordManual(Order $order, int $amount, string $method, ?string $trxId, ?string $note, User $by): Payment
+    {
+        if (! isset(self::MANUAL_METHODS[$method])) {
+            throw new PaymentException('Choose how the money was received.');
+        }
+        if ($amount < 1) {
+            throw new PaymentException('Enter the amount received.');
+        }
+        $trxId = $trxId !== null && trim($trxId) !== '' ? strtoupper(trim($trxId)) : null;
+
+        try {
+            $payment = DB::transaction(function () use ($order, $amount, $method, $trxId, $note, $by) {
+                $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+                $due = $locked->amountDue();
+                if ($due < 1) {
+                    throw new PaymentException('This order is already paid in full.');
+                }
+                if ($amount > $due) {
+                    throw new PaymentException('That is more than the '.Money::format($due).' still due on this order.');
+                }
+                $payment = (new Payment)->forceFill([
+                    'order_id' => $locked->id,
+                    'gateway' => $method,
+                    'purpose' => $amount >= $locked->total ? 'full' : 'partial',
+                    'attempt_id' => 'HS'.$locked->id.'M'.strtoupper(Str::random(10)),
+                    'gateway_trx_id' => $trxId,
+                    'amount' => $amount,
+                    'currency' => 'BDT',
+                    'status' => 'paid',
+                    'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 250) : null,
+                    'raw' => ['recorded_by' => $by->id, 'method' => $method],
+                    'reviewed_by' => $by->id,
+                    'verified_at' => now(),
+                ]);
+                $payment->save();
+                $this->applyToOrder($payment, false, $by);
+
+                return $payment;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw new PaymentException('This transaction ID was already used for another payment.');
+        }
+        $this->audit->log('payment.manual_recorded', $payment, [], ['method' => $method, 'amount' => $amount, 'trx_id' => $trxId]);
+
+        return $payment->refresh();
+    }
+
     public function rejectManual(Payment $payment, User $by, string $reason): void
     {
         if (! $payment->isOpen() || $payment->gateway !== 'manual') {
@@ -325,7 +383,8 @@ class PaymentService
         $refund = (new Refund)->forceFill(['payment_id' => $payment->id, 'refund_ref' => $refundRef, 'amount' => $amount, 'status' => 'processing', 'reason' => $reason, 'user_id' => $by->id]);
         $refund->save();
 
-        if ($manual || ! $this->gateways->driver($payment->gateway)->supportsRefund()) {
+        // Hand-recorded payments (cod/cash/nagad) have no gateway driver: refund by hand.
+        if ($manual || ! isset($this->gateways->drivers()[$payment->gateway]) || ! $this->gateways->driver($payment->gateway)->supportsRefund()) {
             $refund->forceFill(['status' => 'manual'])->save();
         } else {
             $result = $this->gateways->driver($payment->gateway)->refund($payment, $amount, $refundRef, $reason);

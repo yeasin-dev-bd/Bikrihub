@@ -153,8 +153,8 @@
                     </div>
                 </section>
 
-                <section class="card" aria-label="Payment status">
-                    <div class="card-h">Payment status <span class="chip {{ $payChip[0] }} sp">{{ $payChip[1] }}</span></div>
+                <section class="card" aria-label="Payment">
+                    <div class="card-h">Payment <span class="chip {{ $payChip[0] }} sp">{{ $payChip[1] }}</span></div>
                     <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
                         <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Subtotal <span class="muted">({{ $itemCount }} {{ $itemCount === 1 ? 'item' : 'items' }})</span></span><span class="v">{{ Money::format($order->subtotal) }}</span></div>
                         <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Delivery charge @if ($order->zone)({{ $order->zone->name }})@endif</span><span class="v">{{ Money::format($order->delivery_charge) }}</span></div>
@@ -164,12 +164,29 @@
                         @if ($order->staff_discount > 0)
                             <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span class="sub">Staff discount @if ($order->discountGiver)<span class="ol-tag xs">{{ $order->discountGiver->name }}</span>@endif</span><span class="v" style="color:var(--good-ink)">-{{ Money::format($order->staff_discount) }}</span></div>
                         @endif
-                        @if ($order->paid_amount)
-                            <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Total</span><span class="v">{{ Money::format($order->total) }}</span></div>
-                            <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Paid ({{ $method }})</span><span class="v">-{{ Money::format($order->paid_amount) }}</span></div>
-                        @endif
+                        <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Total</span><span class="v">{{ Money::format($order->total) }}</span></div>
+                        <div style="display:flex;justify-content:space-between;gap:12px"><span class="sub">Paid</span><span class="v">{{ Money::format($order->paid_amount) }}</span></div>
                         <div class="sep"></div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;font-size:18px"><b>Collect from customer</b><b>{{ Money::format($due) }}</b></div>
+                        <div style="display:flex;justify-content:space-between;gap:12px;font-size:18px"><b>{{ $due > 0 ? 'Still due' : 'Paid in full' }}</b><b>{{ Money::format($due) }}</b></div>
+                        @if ($due > 0 && $canUpdate)
+                            {{-- Money in hand (COD cash collected, bKash/Nagad verified, cash): record it here. --}}
+                            <div style="display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px">
+                                <p class="v">Record payment</p>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                                    <input type="text" inputmode="decimal" wire:model="payAmount" class="input" style="width:130px;height:36px" aria-label="Amount received in taka">
+                                    <select wire:model="payMethod" class="input" style="width:210px;height:36px" aria-label="Payment method">
+                                        @foreach ($payMethods as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                                    </select>
+                                    <input type="text" wire:model="payNote" placeholder="TrxID / note (optional)" class="input" style="flex:1 1 180px;height:36px" aria-label="Transaction ID or note">
+                                    <button type="button" wire:click="recordPayment" wire:confirm="Record this payment as received?" class="btn btn-primary">Mark as paid</button>
+                                </div>
+                                <p class="help">Amount is the full {{ Money::format($due) }} due — type a smaller amount for a part payment. A Telegram “Payment received” alert is sent.</p>
+                                @error('payAmount')<p class="err">{{ $message }}</p>@enderror
+                                @error('payMethod')<p class="err">{{ $message }}</p>@enderror
+                                @error('payNote')<p class="err">{{ $message }}</p>@enderror
+                                @error('payment')<p class="err">{{ $message }}</p>@enderror
+                            </div>
+                        @endif
                         @if ($order->refundDue() > 0)
                             <div data-refund-due role="alert" style="display:flex;justify-content:space-between;gap:12px;color:var(--bad)"><b>Give back to customer</b><b>{{ Money::format($order->refundDue()) }}</b></div>
                             <p class="help" style="color:var(--bad)">{{ in_array($order->status->value, \App\Domain\Orders\Models\Order::NEVER_SENT, true) ? 'This order will not be sent, but it was paid online.' : 'More was paid online than the order costs.' }} Use Refund on the payment below.</p>
@@ -180,11 +197,11 @@
                         {{-- Extras: online and manual payments --}}
                         @if ($paymentAttempts->isNotEmpty())
                             <p class="v" style="margin-top:8px">Payments</p>
-                            @error('payment')<div class="banner-note bad" role="alert"><span>{{ $message }}</span></div>@enderror
+                            @if ($due === 0)@error('payment')<div class="banner-note bad" role="alert"><span>{{ $message }}</span></div>@enderror @endif
                             @foreach ($paymentAttempts as $p)
                                 <div class="ocard" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px" wire:key="pay-{{ $p->id }}">
                                     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
-                                        <span class="v">{{ Money::format($p->amount) }} · {{ $p->gateway }} · {{ $p->purposeLabel() }}</span>
+                                        <span class="v">{{ Money::format($p->amount) }} · {{ $payMethods[$p->gateway] ?? Str::headline($p->gateway) }} · {{ $p->purposeLabel() }}</span>
                                         <span @class(['chip', 'c-paid' => $p->status === 'paid', 'c-pending' => in_array($p->status, ['initiated', 'pending', 'needs_review'], true), 'c-draft' => ! in_array($p->status, ['paid', 'initiated', 'pending', 'needs_review'], true)])>{{ str_replace('_', ' ', $p->status) }}</span>
                                     </div>
                                     <p class="k">{{ $p->created_at->format('d M, h:i A') }} · ID {{ $p->attempt_id }}@if ($p->gateway_trx_id) · Trx {{ $p->gateway_trx_id }}@endif @if ($p->payer_account) · from {{ $p->payer_account }}@endif</p>
@@ -321,11 +338,12 @@
                             <input id="statusNote" type="text" wire:model="statusNote" placeholder="Optional note (e.g. reason for cancelling)" class="input" aria-label="Note">
                             @if ($transitions)
                                 <div style="display:flex;flex-wrap:wrap;gap:8px">
-                                    @foreach ($transitions as $t)
+                                    {{-- Returned is always a quiet secondary action, never the main button. --}}
+                                    @foreach (collect($transitions)->sortBy(fn ($t) => $t === OrderStatus::Returned ? 1 : 0) as $t)
                                         @php $asks = in_array($t, [OrderStatus::Scheduled, OrderStatus::Returned], true); @endphp
                                         <button type="button" wire:click="changeStatus('{{ $t->value }}')" title="{{ $t->hint() }}"
                                                 @if ($t->releasesStock() && ! $asks) wire:confirm="Mark as {{ $t->label() }}? Stock will be returned to inventory." @endif
-                                                @class(['btn btn-sm', 'btn-danger' => $t->isVoid(), 'btn-primary' => ! $t->isVoid() && $loop->first, 'btn-ghost' => ! $t->isVoid() && ! $loop->first])>{{ $t->label() }}</button>
+                                                @class(['btn btn-sm', 'btn-danger' => $t->isVoid(), 'btn-primary' => ! $t->isVoid() && $loop->first && $t !== OrderStatus::Returned, 'btn-ghost' => $t === OrderStatus::Returned || (! $t->isVoid() && ! $loop->first)])>{{ $t === OrderStatus::Returned ? 'Mark returned (parcel came back)' : $t->label() }}</button>
                                     @endforeach
                                 </div>
                             @endif
