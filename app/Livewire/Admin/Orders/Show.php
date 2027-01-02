@@ -263,6 +263,12 @@ class Show extends Component
             'payMethod' => ['required', Rule::in(array_keys(PaymentService::MANUAL_METHODS))],
             'payNote' => ['nullable', 'string', 'max:255'],
         ], [], ['payMethod' => 'payment method', 'payNote' => 'note / TrxID']);
+        $order = $this->order();
+        if (strtolower((string) $order->payment_method) === 'cod' && $order->status !== \App\Domain\Orders\Enums\OrderStatus::Delivered) {
+            $this->addError('payment', 'COD orders can be marked paid after Mark delivered (cash collected on delivery).');
+
+            return;
+        }
         try {
             $payment = $payments->recordManual(
                 $this->order(), $this->order()->amountDue(), $this->payMethod,

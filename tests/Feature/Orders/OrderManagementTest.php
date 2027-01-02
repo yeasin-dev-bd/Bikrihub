@@ -259,3 +259,23 @@ it('says so on the row when no courier answers, and keeps the check to permitted
     Livewire::actingAs(tap(staff())->assignRole('packer'))->test(Index::class)
         ->call('checkCourier', $order->id)->assertForbidden();
 });
+
+it('shows separate full-width status buttons below, no status dropdown', function () {
+    $order = placeTestOrder($this->product);
+
+    Livewire::actingAs(staff(Role::Sales))->test(Show::class, ['order' => $order])
+        ->assertSee('Confirm order')
+        ->assertSee('Cancel order')
+        ->assertSee('width:100%;justify-content:center', false)
+        ->assertDontSee('hsSelMenu', false)
+        ->assertDontSee('Change to');
+});
+
+
+it('puts Mark as paid immediately after Mark delivered in the button stack', function () {
+    $order = placeTestOrder($this->product);
+    $order->forceFill(['status' => 'shipped'])->save();
+
+    Livewire::actingAs(staff(Role::Sales))->test(Show::class, ['order' => $order->fresh()])
+        ->assertSeeInOrder(['Mark delivered', 'Mark as paid']);
+});

@@ -8,13 +8,35 @@
     $method = strtolower((string) $order->payment_method) === 'cod' ? 'Cash on delivery' : Str::headline((string) $order->payment_method);
     $active = $shipments->firstWhere('is_active', true);
     $asking = OrderStatus::tryFrom($askStatus);
-    $cancelTo = collect($transitions)->first(fn ($t) => $t === OrderStatus::Cancelled);
+    $actionLabel = fn (OrderStatus $t) => match ($t) {
+        OrderStatus::Confirmed => 'Confirm order',
+        OrderStatus::ReadyToShip => 'Mark ready to ship',
+        OrderStatus::Shipped => 'Mark shipped',
+        OrderStatus::Delivered => 'Mark delivered',
+        OrderStatus::PartialDelivered => 'Mark partly delivered',
+        OrderStatus::Cancelled => 'Cancel order',
+        OrderStatus::Returned => 'Mark returned (parcel came back)',
+        OrderStatus::Returning => 'Mark return on the way',
+        OrderStatus::NoAnswer => 'Call not received',
+        OrderStatus::OnHold => 'Put on hold',
+        OrderStatus::Scheduled => 'Schedule follow-up',
+        OrderStatus::PaymentPending => 'Wait for payment',
+        OrderStatus::Pending => 'Back to pending',
+        OrderStatus::PreOrder => 'Mark pre-order',
+        OrderStatus::Duplicate => 'Mark duplicate',
+        OrderStatus::Fraud => 'Mark fraud / fake',
+        OrderStatus::FailedDelivery => 'Mark delivery failed',
+        OrderStatus::Processing => 'Mark processing',
+    };
     $initials = collect(preg_split('/\s+/', trim((string) $order->shipping_name)) ?: [])->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: '?';
     $itemCount = (int) $order->items->sum('quantity');
     $due = $order->amountDue();
+    $isCod = strtolower((string) $order->payment_method) === 'cod';
+    $isDelivered = $order->status === OrderStatus::Delivered;
+    $paidAfterDelivery = $due > 0 && $canUpdate && $isCod && ! $isDelivered;
     $payChip = match (true) {
         $order->payment_status === 'refunded' => ['c-draft', 'Refunded'],
-        ($order->status?->value ?? $order->status) === 'delivered' && strtolower((string) $order->payment_method) === 'cod' => ['c-paid', 'Collected on delivery'],
+        ($order->status?->value ?? $order->status) === 'delivered' && strtolower((string) $order->payment_method) === 'cod' && $due > 0 => ['c-pending', 'Delivered — mark paid'],
         $due === 0 => ['c-paid', 'Paid'],
         $order->paid_amount > 0 => ['c-pending', 'Part paid'],
         strtolower((string) $order->payment_method) === 'cod' => ['c-unpaid', 'Due on delivery'],
@@ -42,28 +64,7 @@
     <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h1 class="h1">Order #{{ $order->order_number }}</h1><span class="{{ $order->status->chipClass() }}" title="{{ $order->status->hint() }}">{{ $order->status->label() }}</span>@if ($order->staff_discount > 0)<span class="ol-tag xs" title="Given by {{ $order->discountGiver?->name ?? 'staff' }}">Staff discount {{ Money::format($order->staff_discount) }}</span>@endif @if ($order->edited_at)<span class="ol-tag ol-tag-edit xs" title="{{ $order->edited_at->format('d M, h:i A') }} · see History for what changed">Edited{{ $order->editor ? ' by '.$order->editor->name : '' }}</span>@endif</div>
         <div class="no-print" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            @if ($canUpdate && $transitions)
-                {{-- Same look as x-admin.select-menu; picking a row changes the status (voiding ones ask first). --}}
-                <div style="position:relative" x-data="hsSelMenu({ voids: @js(OrderStatus::voidValues()),
-                        pick(v, label) { this.open = false; if (this.voids.includes(v) && ! confirm('Mark this order as ' + label + '? Its stock goes back to inventory.')) return; this.$wire.changeStatus(v); } })"
-                     x-on:click.outside="open = false" x-on:keydown.escape="open = false; $refs.btn.focus()">
-                    <button type="button" class="select" x-ref="btn" x-on:click="toggle()" x-on:keydown.arrow-down.prevent="if (! open) toggle(); else go(1)"
-                        aria-haspopup="menu" x-bind:aria-expanded="open" aria-label="Change order status, now {{ $order->status->label() }}">
-                        Status: <b>{{ $order->status->label() }}</b><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                    </button>
-                    <div class="pop sel-menu" x-bind:class="left && 'to-left'" x-ref="menu" role="menu" aria-label="Change status to" x-show="open" x-cloak x-transition.opacity.duration.100ms
-                         x-on:keydown.arrow-down.prevent="go(1)" x-on:keydown.arrow-up.prevent="go(-1)">
-                        <p class="k" style="padding:6px 10px 4px">Change to</p>
-                        @foreach ($transitions as $t)
-                            <button type="button" role="menuitem" class="pop-i" x-on:click="pick(@js($t->value), @js($t->label()))">{{ $t->label() }}</button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
             <a href="{{ route('admin.orders.invoices', ['ids' => $order->id, 'type' => 'label']) }}" target="_blank" class="btn btn-primary"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg> Print sticker</a>
-            @if ($canUpdate && $cancelTo)
-                <button type="button" wire:click="changeStatus('cancelled')" wire:confirm="Cancel this order? Its stock goes back to inventory." class="btn btn-danger">Cancel order</button>
-            @endif
         </div>
     </div>
 
@@ -169,22 +170,7 @@
                         <div class="sep"></div>
                         <div style="display:flex;justify-content:space-between;gap:12px;font-size:18px"><b>{{ $due > 0 ? 'Still due' : 'Paid in full' }}</b><b>{{ Money::format($due) }}</b></div>
                         @if ($due > 0 && $canUpdate)
-                            {{-- Money in hand (COD cash collected, bKash/Nagad verified, cash): record it here. --}}
-                            <div style="display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px">
-                                <p class="v">Mark as paid</p>
-                                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-                                    <span class="v" aria-label="Amount due (locked)">{{ Money::format($due) }}</span>
-                                    <select wire:model="payMethod" class="input" style="width:210px;height:36px" aria-label="Payment method">
-                                        @foreach ($payMethods as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
-                                    </select>
-                                    <input type="text" wire:model="payNote" placeholder="TrxID / note (optional)" class="input" style="flex:1 1 180px;height:36px" aria-label="Transaction ID or note">
-                                    <button type="button" wire:click="recordPayment" wire:confirm="Record this payment as received?" class="btn btn-primary">Mark as paid</button>
-                                </div>
-                                <p class="help">Amount is locked to the full {{ Money::format($due) }} due and cannot be changed. A Telegram “Payment received” alert is sent.</p>
-                                @error('payMethod')<p class="err">{{ $message }}</p>@enderror
-                                @error('payNote')<p class="err">{{ $message }}</p>@enderror
-                                @error('payment')<p class="err">{{ $message }}</p>@enderror
-                            </div>
+                            <p class="help">{{ $paidAfterDelivery ? 'COD: Mark delivered first, then the Mark as paid button below it records the cash.' : 'Use the Mark as paid button in Update status below. Amount is locked to the full '.Money::format($due).' due.' }}</p>
                         @endif
                         @if ($order->refundDue() > 0)
                             <div data-refund-due role="alert" style="display:flex;justify-content:space-between;gap:12px;color:var(--bad)"><b>Give back to customer</b><b>{{ Money::format($order->refundDue()) }}</b></div>
@@ -207,7 +193,7 @@
                                     @if ($p->note)<p class="k" style="color:var(--warn-ink)">{{ $p->note }}</p>@endif
                                     @if ($p->risk_flag)<p class="k bad" style="font-weight:600">Gateway flagged this payment as high risk — check before shipping.</p>@endif
                                     @if ($p->gateway === 'manual' && $p->isOpen() && $canUpdate)
-                                        <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                        <div style="display:flex;flex-direction:column;gap:12px">
                                             <input type="text" wire:model="approveTrxId" placeholder="TrxID seen in your wallet" class="input" style="width:220px;height:32px;text-transform:uppercase" aria-label="Transaction ID">
                                             <button type="button" wire:click="approvePayment({{ $p->id }})" class="btn btn-primary btn-sm">Approve</button>
                                             <button type="button" wire:click="rejectPayment({{ $p->id }})" wire:confirm="Reject this payment?" class="btn btn-danger btn-sm">Reject</button>
@@ -335,14 +321,170 @@
                         <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
                             <p class="sub">{{ $order->status->hint() }}@if ($order->follow_up_at && $order->status === OrderStatus::Scheduled) Follow up {{ $order->follow_up_at->format('d M Y, h:i A') }}.@endif @if ($order->return_condition) Came back {{ $order->return_condition === 'damaged' ? 'damaged (loss)' : 'in good condition (back in stock)' }}.@endif</p>
                             <input id="statusNote" type="text" wire:model="statusNote" placeholder="Optional note (e.g. reason for cancelling)" class="input" aria-label="Note">
+                            @php
+                                $actions = collect($transitions)->sortBy(fn ($t) => $t === OrderStatus::Returned ? 1 : 0)->values();
+                                if ($due > 0) {
+                                    $deliveredAt = $actions->search(fn ($t) => $t === OrderStatus::Delivered);
+                                    // Paid sits immediately after Mark delivered; if already delivered
+                                    // (or non-COD), it leads the stack.
+                                    $actions = $deliveredAt === false
+                                        ? $actions->prepend('paid')
+                                        : $actions->slice(0, $deliveredAt + 1)->push('paid')->concat($actions->slice($deliveredAt + 1))->values();
+                                }
+                            @endphp
+                            @if ($actions->isNotEmpty())
+                                <div style="display:flex;flex-direction:column;gap:12px">
+                                    @foreach ($actions as $a)
+                                        @if ($a === 'paid')
+                                            <div style="display:flex;flex-direction:column;gap:8px">
+                                                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                                    <select wire:model="payMethod" class="input" style="flex:1 1 160px;height:40px" aria-label="Payment method" @disabled($paidAfterDelivery)>
+                                                        @foreach ($payMethods as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                                                    </select>
+                                                    <input type="text" wire:model="payNote" placeholder="TrxID / note (optional)" class="input" style="flex:2 1 180px;height:40px" aria-label="Transaction ID or note" @disabled($paidAfterDelivery)>
+                                                </div>
+                                                <button type="button" wire:click="recordPayment" wire:confirm="Record this payment as received?"
+                                                        style="width:100%;justify-content:center;padding:14px 16px;font-size:16px"
+                                                        class="btn btn-primary" @disabled($paidAfterDelivery)>Mark as paid — {{ Money::format($due) }}</button>
+                                                <p class="help">{{ $paidAfterDelivery ? 'COD cash is collected on delivery — Mark delivered first, then this button opens.' : 'Amount is locked to the full '.Money::format($due).' due and cannot be changed. A Telegram “Payment received” alert is sent.' }}</p>
+                                                @error('payMethod')<p class="err">{{ $message }}</p>@enderror
+                                                @error('payNote')<p class="err">{{ $message }}</p>@enderror
+                                                @error('payment')<p class="err">{{ $message }}</p>@enderror
+                                            </div>
+                                        @else
+                                            @php $t = $a; $asks = in_array($t, [OrderStatus::Scheduled, OrderStatus::Returned], true); @endphp
+                                            <button type="button" wire:click="changeStatus('{{ $t->value }}')" title="{{ $t->hint() }}"
+                                                    @if ($t->releasesStock() && ! $asks) wire:confirm="Mark as {{ $t->label() }}? Stock will be returned to inventory." @endif
+                                                    style="width:100%;justify-content:center;padding:14px 16px;font-size:16px"
+                                                    @class(['btn', 'btn-danger' => $t->isVoid(), 'btn-primary' => ! $t->isVoid() && $t !== OrderStatus::Returned && $actions->first(fn ($x) => $x !== 'paid') === $t, 'btn-ghost' => $t === OrderStatus::Returned || (! $t->isVoid() && $actions->first(fn ($x) => $x !== 'paid') !== $t)])>{{ $actionLabel($t) }}</button>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            @endif
+                            <details>
+                                            <summary class="k" style="cursor:pointer;font-weight:500">Refund</summary>
+                                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+                                                <input type="text" inputmode="decimal" wire:model="refundAmount" placeholder="Amount ৳" class="input" style="width:110px;height:32px" aria-label="Refund amount">
+                                                <input type="text" wire:model="refundReason" placeholder="Reason" class="input" style="width:220px;height:32px" aria-label="Refund reason">
+                                                <button type="button" wire:click="refundPayment({{ $p->id }})" wire:confirm="Refund this amount to the customer?" class="btn btn-danger btn-sm">Refund</button>
+                                            </div>
+                                            @error('refundAmount')<p class="err">{{ $message }}</p>@enderror
+                                            @error('refundReason')<p class="err">{{ $message }}</p>@enderror
+                                        </details>
+                                    @endif
+                                </div>
+                            @endforeach
+                        @endif
+                    </div>
+                </section>
+
+                <section class="card" aria-label="Activity">
+                    <div class="card-h">Activity</div>
+                    @php
+                        // Newest records first. Shown before "See more": 10 on desktop, 7 on tablet, 5 on phone
+                        // (classes and widths in admin.css → "Activity log"). To-do rows on top always show.
+                        $records = collect($activity)->whereNotNull('at')->count();
+                        $r = 0;
+                        $cut = fn (int $i) => implode(' ', array_filter([
+                            $i >= 10 ? 'tl-xd' : null, $i >= 7 ? 'tl-xt' : null, $i >= 5 ? 'tl-xp' : null,
+                            $i === 9 ? 'tl-ld' : null, $i === 6 ? 'tl-lt' : null, $i === 4 ? 'tl-lp' : null,
+                        ]));
+                    @endphp
+                    <div style="padding:20px;display:flex;flex-direction:column;gap:16px" x-data="{ open: false }">
+                        <div class="tl" :class="open && 'tl-open'" id="order-activity">
+                            @foreach ($activity as $a)
+                                <div class="tl-i {{ $a['at'] ? $cut($r++) : '' }}"><span class="{{ $toneDot[$a['tone']] }}"><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">{!! $dotIcon($a) !!}</svg></span><div style="min-width:0"><p class="v" style="overflow-wrap:anywhere">{{ $a['title'] }}</p><p class="k" style="overflow-wrap:anywhere">@if ($a['at']){{ $a['at']->format('j M, g:i a') }} · @endif{{ $a['text'] }}</p></div></div>
+                            @endforeach
+                        </div>
+                        @if ($records > 5)
+                            <button type="button" @class(['btn btn-ghost btn-sm tl-more', 'tl-sd' => $records > 10, 'tl-st' => $records > 7, 'tl-sp' => true]) style="align-self:flex-start" @click="open = !open" :aria-expanded="open" aria-controls="order-activity">
+                                <span x-show="!open">See more ({{ $records }} in all)</span><span x-show="open" style="display:none">See less</span>
+                            </button>
+                        @endif
+                    </div>
+                </section>
+
+                {{-- Extras below the design's blocks: courier booking, status tools, order management system --}}
+                <section class="card" aria-label="Courier">
+                    <div class="card-h">Courier</div>
+                    <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+                        @if ($active)
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+                                <div>
+                                    <p class="v">{{ Str::headline($active->courier) }} · {{ $active->consignment_id }}</p>
+                                    <p class="k">@if ($active->tracking_code)Tracking code {{ $active->tracking_code }} · @endif COD {{ Money::format($active->cod_amount) }}</p>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px">
+                                    <span class="chip c-info">{{ $active->status->label() }}</span>
+                                    <button type="button" wire:click="refreshShipment({{ $active->id }})" class="btn btn-ghost btn-sm">Refresh</button>
+                                    @if ($active->status->value === 'pending' && $canUpdate)
+                                        <button type="button" wire:click="cancelShipment({{ $active->id }})" wire:confirm="Cancel this parcel with the courier?" class="btn btn-danger btn-sm">Cancel parcel</button>
+                                    @endif
+                                </div>
+                            </div>
+                            <p class="k">Every update from {{ Str::headline($active->courier) }} shows in Activity above.</p>
+                        @elseif ($managed)
+                            <p class="sub">The courier is booked in {{ $syncLabel }}. The courier and tracking number show here once it is booked.</p>
+                        @elseif (($bookable || $confirmable) && $canUpdate)
+                            @php
+                                $picked = $courier !== '' ? $courier : $defaultCourier;
+                                $pickedReady = $picked && isset($couriers[$picked]);
+                            @endphp
+                            <p class="sub">{{ $bookable ? 'Choose a courier and book the parcel.' : 'Customer said yes? Choose a courier: the order is confirmed and sent in one step.' }}</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px" role="radiogroup" aria-label="Courier">
+                                @foreach ($allCouriers as $k => $d)
+                                    @php $ready = isset($couriers[$k]); $logo = public_path("images/couriers/{$k}.png"); @endphp
+                                    @if ($ready)
+                                        <button type="button" wire:click="$set('courier', '{{ $k }}')" role="radio" aria-checked="{{ $picked === $k ? 'true' : 'false' }}" wire:key="pick-{{ $k }}"
+                                                class="opt" style="align-items:center;text-align:left;@if ($picked === $k) border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand) @endif">
+                                            @if (is_file($logo))<img src="{{ asset("images/couriers/{$k}.png") }}" alt="" width="32" height="32" style="border-radius:8px">@else<span class="tile t-soft" style="width:32px;height:32px"><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">{!! $svgTruck !!}</svg></span>@endif
+                                            <span style="flex:1;min-width:0"><span class="v" style="display:block">{{ $d->label() }}</span><span class="k" style="display:block">{{ $k === $defaultCourier ? 'Default' : 'Ready' }}</span></span>
+                                        </button>
+                                    @else
+                                        <div class="opt" style="align-items:center;border-style:dashed;cursor:default;opacity:.7" wire:key="pick-{{ $k }}">
+                                            @if (is_file($logo))<img src="{{ asset("images/couriers/{$k}.png") }}" alt="" width="32" height="32" style="border-radius:8px;opacity:.4;filter:grayscale(1)">@endif
+                                            <span style="flex:1;min-width:0"><span class="v" style="display:block">{{ $d->label() }}</span>
+                                                @if ($canSetUpCouriers)<a href="{{ route('admin.settings.couriers') }}" wire:navigate class="link k">Set up</a>@else<span class="k" style="display:block">Not set up</span>@endif
+                                            </span>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </div>
+                            @if ($pickedReady)
+                                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+                                    <button type="button" wire:click="bookCourier" wire:loading.attr="disabled" wire:target="bookCourier"
+                                            @if ($demoMode && $picked !== 'mock') wire:confirm="This is a demo shop, but {{ $couriers[$picked]->label() }} is a real courier: a real parcel will be booked. Continue?" @endif
+                                            class="btn btn-primary">
+                                        <svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">{!! $svgTruck !!}</svg> {{ $bookable ? 'Book with '.$couriers[$picked]->label() : 'Confirm & send to '.$couriers[$picked]->label() }}
+                                        <span wire:loading wire:target="bookCourier">…</span>
+                                    </button>
+                                    <p class="sub">Cash to collect: <b class="v">{{ Money::format($due) }}</b></p>
+                                </div>
+                            @elseif (! $couriers)
+                                <p class="sub">No courier is connected yet.@if ($canSetUpCouriers) <a href="{{ route('admin.settings.couriers') }}" wire:navigate class="link">Set up a courier</a>.@endif</p>
+                            @endif
+                        @else
+                            <p class="sub">{{ $order->status->label() }} orders cannot be sent to a courier.</p>
+                        @endif
+                        @error('courier')<p class="err">{{ $message }}</p>@enderror
+                    </div>
+                </section>
+
+                @if ($canUpdate)
+                    <section class="card" aria-label="Update status">
+                        <div class="card-h">Update status</div>
+                        <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+                            <p class="sub">{{ $order->status->hint() }}@if ($order->follow_up_at && $order->status === OrderStatus::Scheduled) Follow up {{ $order->follow_up_at->format('d M Y, h:i A') }}.@endif @if ($order->return_condition) Came back {{ $order->return_condition === 'damaged' ? 'damaged (loss)' : 'in good condition (back in stock)' }}.@endif</p>
+                            <input id="statusNote" type="text" wire:model="statusNote" placeholder="Optional note (e.g. reason for cancelling)" class="input" aria-label="Note">
                             @if ($transitions)
-                                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                                <div style="display:flex;flex-direction:column;gap:12px">
                                     {{-- Returned is always a quiet secondary action, never the main button. --}}
                                     @foreach (collect($transitions)->sortBy(fn ($t) => $t === OrderStatus::Returned ? 1 : 0) as $t)
                                         @php $asks = in_array($t, [OrderStatus::Scheduled, OrderStatus::Returned], true); @endphp
                                         <button type="button" wire:click="changeStatus('{{ $t->value }}')" title="{{ $t->hint() }}"
                                                 @if ($t->releasesStock() && ! $asks) wire:confirm="Mark as {{ $t->label() }}? Stock will be returned to inventory." @endif
-                                                @class(['btn btn-sm', 'btn-danger' => $t->isVoid(), 'btn-primary' => ! $t->isVoid() && $loop->first && $t !== OrderStatus::Returned, 'btn-ghost' => $t === OrderStatus::Returned || (! $t->isVoid() && ! $loop->first)])>{{ $t === OrderStatus::Returned ? 'Mark returned (parcel came back)' : $t->label() }}</button>
+                                                style="width:100%;justify-content:center;padding:14px 16px;font-size:16px"
+                                                @class(['btn', 'btn-danger' => $t->isVoid(), 'btn-primary' => ! $t->isVoid() && $loop->first && $t !== OrderStatus::Returned, 'btn-ghost' => $t === OrderStatus::Returned || (! $t->isVoid() && ! $loop->first)])>{{ $actionLabel($t) }}</button>
                                     @endforeach
                                 </div>
                             @endif

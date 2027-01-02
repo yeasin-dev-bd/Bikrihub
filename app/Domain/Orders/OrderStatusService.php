@@ -99,7 +99,8 @@ class OrderStatusService
                 $note = trim('Status corrected. '.($note ?? ''));
             }
 
-            if ($to === OrderStatus::Delivered && strtolower((string) $locked->payment_method) === 'cod') { $locked->payment_status = 'paid'; $locked->paid_amount = max((int) $locked->paid_amount, (int) $locked->total); } $locked->status = $to;
+            // COD cash is recorded by staff with Mark as paid after delivery, never auto-marked.
+            $locked->status = $to;
             $locked->save();
 
             $this->updateCustomerCounters($locked, $from, $to);

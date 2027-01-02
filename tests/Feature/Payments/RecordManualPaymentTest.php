@@ -73,6 +73,7 @@ it('refuses more than the amount due and a reused transaction id', function () {
 
 it('marks paid from the admin order page with the amount locked to the full due', function () {
     $order = codOrderForPayment();
+    $order->forceFill(['status' => 'delivered'])->save();
     Livewire::actingAs(staff(Role::Admin))->test(Show::class, ['order' => $order])
         ->assertSee('Amount is locked')
         ->assertDontSee('part payment')
@@ -83,4 +84,30 @@ it('marks paid from the admin order page with the amount locked to the full due'
     expect($order->fresh()->payment_status)->toBe('paid')
         ->and($order->fresh()->paid_amount)->toBe($order->total)
         ->and($order->fresh()->amountDue())->toBe(0);
+});
+
+it('keeps COD Mark as paid locked until delivered, then records it from the stack', function () {
+    $order = codOrderForPayment();
+    Livewire::actingAs(staff(Role::Admin))->test(Show::class, ['order' => $order])
+        ->assertSee('Mark delivered first')
+        ->call('recordPayment')
+        ->assertHasErrors('payment');
+    expect($order->fresh()->paid_amount)->toBe(0);
+
+    $order->forceFill(['status' => 'delivered'])->save();
+    Livewire::actingAs(staff(Role::Admin))->test(Show::class, ['order' => $order->fresh()])
+        ->assertSee('Amount is locked')
+        ->call('recordPayment')
+        ->assertHasNoErrors();
+    expect($order->fresh()->payment_status)->toBe('paid');
+});
+
+it('allows Mark as paid anytime for non-COD orders', function () {
+    $order = codOrderForPayment();
+    $order->forceFill(['payment_method' => 'bkash'])->save();
+    Livewire::actingAs(staff(Role::Admin))->test(Show::class, ['order' => $order->fresh()])
+        ->set('payMethod', 'bkash')
+        ->call('recordPayment')
+        ->assertHasNoErrors();
+    expect($order->fresh()->payment_status)->toBe('paid');
 });
