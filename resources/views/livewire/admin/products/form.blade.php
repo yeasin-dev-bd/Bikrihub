@@ -206,7 +206,7 @@
                             <label class="field"><span>Low-stock alert at</span><input id="lowStockThreshold" class="input" type="number" min="0" wire:model="lowStockThreshold">@error('lowStockThreshold')<span class="err">{{ $message }}</span>@enderror</label>
                         @endif
                         {{-- Extras --}}
-                        <label class="field"><span>Unit label</span><input id="unitLabel" class="input" type="text" wire:model="unitLabel" placeholder="5 Ltr"></label>
+                        <label class="field"><span>Unit label</span><input id="unitLabel" class="input" type="text" wire:model="unitLabel" placeholder="e.g. 1 pc"></label>
                         <label class="field"><span>Weight (g)</span><input id="weightGrams" class="input" type="number" min="0" wire:model="weightGrams">@error('weightGrams')<span class="err">{{ $message }}</span>@enderror</label>
                         <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:16px">
                             <label style="display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer">

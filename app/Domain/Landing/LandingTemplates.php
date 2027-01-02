@@ -40,25 +40,25 @@ final class LandingTemplates
         $core = [
             // ---- Designed templates -------------------------------------------------
             'food' => [
-                'label' => 'Organic food',
-                'tag' => 'Food',
-                'description' => 'Warm and homely. Big photos one under another, why it is pure, reviews and a call button.',
+                'label' => 'Outfit / gadget offer',
+                'tag' => 'Featured',
+                'description' => 'Warm and friendly. Big photos one under another, why buy from us, reviews and a call button.',
                 'colors' => ['#fef3c7', '#d97706'],
                 'settings' => ['button_color' => '#d97706', 'page_bg' => '#fffbeb'],
                 'sections' => [
-                    ['type' => 'notice', 'data' => ['text' => 'খাঁটি খাবার, সরাসরি আপনার ঘরে • ক্যাশ অন ডেলিভারি', 'style' => 'yellow']],
-                    ['type' => 'hero', 'data' => ['heading' => 'খাঁটি স্বাদ, পরিবারের জন্য নিশ্চিন্ত', 'subheading' => 'যত্ন করে সংগ্রহ ও প্যাক করা। একবার খেলেই পার্থক্য বুঝবেন।', 'layout' => 'left', 'show_price' => true], 'design' => ['bg' => 'gradient', 'bg_color' => '#fef3c7', 'bg_color2' => '#fde68a', 'text' => 'dark']],
-                    ['type' => 'features', 'data' => ['heading' => 'কেন আমাদের খাবার?', 'layout' => 'checks', 'items' => [
-                        ['title' => 'ভেজালমুক্ত', 'text' => 'কোনো রং বা কেমিক্যাল মেশানো হয় না।'],
-                        ['title' => 'সরাসরি উৎস থেকে', 'text' => 'নিজেরা দেখে সংগ্রহ করি।'],
-                        ['title' => 'স্বাস্থ্যকর প্যাকেজিং', 'text' => 'ফুড-গ্রেড পাত্রে ভালোভাবে সিল করা।'],
-                        ['title' => 'টাটকা ডেলিভারি', 'text' => 'অর্ডারের পর প্যাক করে পাঠানো হয়।'],
+                    ['type' => 'notice', 'data' => ['text' => 'সারা দেশে ক্যাশ অন ডেলিভারি • পণ্য হাতে পেয়ে টাকা দিন', 'style' => 'yellow']],
+                    ['type' => 'hero', 'data' => ['heading' => 'পছন্দের আউটফিট, সঠিক সাইজে', 'subheading' => 'ছবি ও সাইজ দেখে অর্ডার করুন। সারা দেশে হোম ডেলিভারি, ক্যাশ অন ডেলিভারি।', 'layout' => 'left', 'show_price' => true], 'design' => ['bg' => 'gradient', 'bg_color' => '#fef3c7', 'bg_color2' => '#fde68a', 'text' => 'dark']],
+                    ['type' => 'features', 'data' => ['heading' => 'কেন আমাদের থেকে কিনবেন?', 'layout' => 'checks', 'items' => [
+                        ['title' => 'সঠিক ছবি ও বিবরণ', 'text' => 'পণ্যের আসল ছবি ও সাইজের তথ্য দেওয়া থাকে।'],
+                        ['title' => 'সাইজ অপশন', 'text' => 'যেখানে সাইজ আছে, অর্ডারের সময় বেছে নিতে পারবেন।'],
+                        ['title' => 'যত্নে প্যাক করা', 'text' => 'ডেলিভারির আগে ভালোভাবে প্যাক করা হয়।'],
+                        ['title' => 'ক্যাশ অন ডেলিভারি', 'text' => 'পণ্য হাতে পেয়ে টাকা দিন।'],
                     ]]],
                     ['type' => 'gallery', 'data' => ['display' => 'stacked']],
-                    ['type' => 'trust', 'data' => ['items' => [self::COD, self::HOME, ['icon' => 'leaf', 'title' => 'প্রাকৃতিক', 'text' => 'খাঁটি ও টাটকা'], self::SUPPORT]], 'design' => ['bg' => 'color', 'bg_color' => '#fef3c7']],
+                    ['type' => 'trust', 'data' => ['items' => [self::COD, self::HOME, self::ORIGINAL, self::SUPPORT]], 'design' => ['bg' => 'color', 'bg_color' => '#fef3c7']],
                     $reviews(),
                     $order(['bg' => 'gradient', 'bg_color' => '#fffbeb', 'bg_color2' => '#fde68a', 'bg_angle' => 'down']),
-                    $faq([['question' => 'কীভাবে সংরক্ষণ করব?', 'answer' => 'ঠান্ডা ও শুকনো জায়গায় মুখ বন্ধ করে রাখুন।']]),
+                    $faq([['question' => 'সাইজ কীভাবে বুঝব?', 'answer' => 'পণ্যের বিবরণে সাইজের তথ্য দেওয়া থাকে; সন্দেহ হলে অর্ডারের আগে ফোন করুন।']]),
                     ['type' => 'contact', 'data' => ['heading' => 'ফোনেও অর্ডার করতে পারবেন', 'text' => 'কল বা WhatsApp করুন, আমরা অর্ডার নিয়ে নেব।']],
                 ],
             ],

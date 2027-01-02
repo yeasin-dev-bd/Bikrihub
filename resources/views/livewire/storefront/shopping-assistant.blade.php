@@ -3,7 +3,7 @@
         <section class="mx-auto max-w-7xl px-4 pt-10 sm:px-6" aria-labelledby="assistant-heading">
             <div class="rounded-3xl border border-brand-100 bg-brand-50/60 p-5 sm:p-8">
                 <h2 id="assistant-heading" class="text-xl font-bold text-stone-900">{{ __('Not sure what to buy? Ask us') }}</h2>
-                <p class="mt-1 text-sm text-stone-600">{{ __('Tell us what you need, for example "something healthy for breakfast" or "a gift for my mother".') }}</p>
+                <p class="mt-1 text-sm text-stone-600">{{ __('Tell us what you need, for example "a hoodie for winter" or "a gift for my mother".') }}</p>
                 <form wire:submit="ask" class="mt-4 flex flex-col gap-2 sm:flex-row">
                     <label for="assistant-q" class="sr-only">{{ __('Your question') }}</label>
                     <input id="assistant-q" type="text" wire:model="question" maxlength="300" class="hs-input flex-1" placeholder="{{ __('What are you looking for?') }}">

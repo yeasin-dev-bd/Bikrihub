@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 final class Slugger
 {
     /**
-     * A URL slug unique within the model's table, e.g. "mustard-oil", "mustard-oil-2".
+     * A URL slug unique within the model's table, e.g. "winter-hoodie", "winter-hoodie-2".
      * Bangla text is transliterated ("সরিষার তেল" → "srishar-tel").
      *
      * @param  class-string<Model>  $modelClass

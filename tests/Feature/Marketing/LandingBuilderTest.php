@@ -109,7 +109,7 @@ it('creates a working page from every template, with the product filling the pho
 
 it('previews templates with a sample product', function () {
     $this->actingAs(staff(Role::Manager))->get(adminUrl('landing-pages/templates/food/preview'))
-        ->assertOk()->assertSee('Template preview')->assertSee('Mustard oil')->assertSee('খাঁটি স্বাদ, পরিবারের জন্য নিশ্চিন্ত');
+        ->assertOk()->assertSee('Template preview')->assertSee('Mustard oil')->assertSee('পছন্দের আউটফিট, সঠিক সাইজে');
     $this->actingAs(staff(Role::Manager))->get(adminUrl('landing-pages/templates/nope/preview'))->assertNotFound();
     $this->actingAs(staff(Role::Sales))->get(adminUrl('landing-pages/templates/food/preview'))->assertForbidden();
 });

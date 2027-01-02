@@ -14,7 +14,8 @@
     $due = $order->amountDue();
     $payChip = match (true) {
         $order->payment_status === 'refunded' => ['c-draft', 'Refunded'],
-        $due(->status?->value ?? ->status) === 'delivered' && strtolower((string) ->payment_method) === 'cod' => ['c-paid', 'Collected on delivery'],  === 0 => ['c-paid', 'Paid'],
+        ($order->status?->value ?? $order->status) === 'delivered' && strtolower((string) $order->payment_method) === 'cod' => ['c-paid', 'Collected on delivery'],
+        $due === 0 => ['c-paid', 'Paid'],
         $order->paid_amount > 0 => ['c-pending', 'Part paid'],
         strtolower((string) $order->payment_method) === 'cod' => ['c-unpaid', 'Due on delivery'],
         default => ['c-unpaid', 'Unpaid'],

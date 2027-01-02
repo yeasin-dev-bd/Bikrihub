@@ -24,7 +24,7 @@ class Benchmark extends Command
     {
         $product = Product::query()->visible()->orderByDesc('sold_count')->value('slug');
         $paths = array_merge(
-            ['/', '/shop', '/search?q=honey', '/cart', '/checkout', '/track-order', '/sitemap.xml', '/feeds/products.xml'],
+            ['/', '/shop', '/search?q=hoodie', '/cart', '/checkout', '/track-order', '/sitemap.xml', '/feeds/products.xml'],
             $product ? ['/products/'.$product] : [],
             (array) $this->option('path'),
         );

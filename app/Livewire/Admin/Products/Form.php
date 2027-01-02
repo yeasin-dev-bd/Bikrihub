@@ -295,7 +295,7 @@ class Form extends Component
             }
         }
         if (! $axes) {
-            $this->addError('options', 'Add an option name and at least one value, e.g. Size: 1 Ltr, 2 Ltr, 5 Ltr.');
+            $this->addError('options', 'Add an option name and at least one value, e.g. Size: M, L, XL.');
 
             return;
         }

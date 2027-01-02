@@ -12,7 +12,7 @@ enum ProductType: string
     {
         return match ($this) {
             self::Simple => 'Simple product',
-            self::Variable => 'Product with variations (size, weight…)',
+            self::Variable => 'Product with variations (size, colour…)',
             self::Bundle => 'Fixed bundle (combo of other products)',
         };
     }

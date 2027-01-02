@@ -44,7 +44,7 @@ class Ai extends Component
     /** Show the assistant on the shop (off hides it without losing the provider set-up). */
     public bool $showOnShop = true;
 
-    public string $testQuestion = 'Something healthy for breakfast';
+    public string $testQuestion = 'A warm hoodie for winter';
 
     public ?string $testResult = null;
 

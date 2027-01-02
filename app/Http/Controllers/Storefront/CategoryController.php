@@ -34,6 +34,7 @@ class CategoryController extends Controller
 
         return [
             'offers' => $offers,
+            'offersOnly' => $offers,
             'category' => null,
             'children' => $children,
             'products' => $this->sorted($query, $request)->paginate($this->perPage($request))->withQueryString(),
@@ -70,7 +71,7 @@ class CategoryController extends Controller
             foreach ($children as $child) {
                 $grand = $child->children()->where('is_active', true)->orderBy('position')->get()
                     ->filter(fn ($g) => $g->products()->visible()->exists());
-                if ($grand->isNotEmpty()) { $sections = $sections->merge($grand); }
+                if ($grand->isNotEmpty()) { $sections = $sections->merge($grand); if ($child->products()->visible()->exists()) { $sections->push($child); } }
                 elseif ($child->products()->visible()->exists()) { $sections->push($child); }
             }
             $sections = $sections->sortBy(fn ($s) => [($i = array_search($s->slug, $preferred, true)) === false ? 99 : $i, $s->position])->values();

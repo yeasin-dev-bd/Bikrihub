@@ -30,6 +30,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -414,6 +415,10 @@ class Checkout extends Component
     {
         $this->placeOrder(app(PlaceOrder::class), app(CartService::class));
     }
+
+    /** Cart drawer changed quantities: re-render so totals stay in sync. */
+    #[On('cart-updated')]
+    public function refreshCart(): void {}
 
     public function render(): View
     {

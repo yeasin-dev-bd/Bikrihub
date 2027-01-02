@@ -60,7 +60,7 @@
                         <input id="f-bin" class="input" type="text" wire:model="form.bin" maxlength="40">
                     </x-admin.settings-field>
                     <x-admin.settings-field label="Invoice footer" for="f-invoice_footer" error="form.invoice_footer">
-                        <textarea id="f-invoice_footer" class="input" rows="2" wire:model="form.invoice_footer" maxlength="300" placeholder="e.g. Exchange within 7 days with the invoice."></textarea>
+                        <textarea id="f-invoice_footer" class="input" rows="2" wire:model="form.invoice_footer" maxlength="300" placeholder="e.g. Thank you for shopping with us."></textarea>
                     </x-admin.settings-field>
                 </x-admin.settings-card>
 
@@ -74,7 +74,7 @@
                             <input id="f-currency_symbol" class="input" type="text" wire:model="form.currency_symbol" maxlength="4">
                         </x-admin.settings-field>
                     </div>
-                    <x-admin.settings-field label="Tagline" for="f-tagline" error="form.tagline" help="A short sentence under your name, e.g. “Pure food, delivered.”">
+                    <x-admin.settings-field label="Tagline" for="f-tagline" error="form.tagline" help="A short sentence under your name, e.g. “Men's & women's outfits and gadgets, delivered.”">
                         <input id="f-tagline" class="input" type="text" wire:model="form.tagline">
                     </x-admin.settings-field>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">

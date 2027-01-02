@@ -211,7 +211,7 @@
                             </label>
                             <div style="grid-column:1/-1">
                                 <label for="lpp-l-{{ $i }}" class="sr-only">Label</label>
-                                <input id="lpp-l-{{ $i }}" type="text" wire:model.live.debounce.600ms="products.{{ $i }}.label" placeholder="Optional label, e.g. “Best value — family pack”" class="input input-sm">
+                                <input id="lpp-l-{{ $i }}" type="text" wire:model.live.debounce.600ms="products.{{ $i }}.label" placeholder="Optional label, e.g. “Best value — combo”" class="input input-sm">
                             </div>
                             <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
                                 <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" wire:model.live="products.{{ $i }}.is_preselected" class="cb"> Selected when the page opens</label>

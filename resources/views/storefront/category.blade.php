@@ -92,7 +92,7 @@
                     <div x-show="open" class="space-y-2.5">
                         @foreach (['best' => __('Best Selling'), 'new' => __('New Arrival'), 'offer' => __('Offered Items')] as $key => $label)
                             <label class="flex cursor-pointer items-center gap-2.5 text-[14px] text-[#444] hover:text-accent">
-                                <input type="checkbox" name="flag[]" value="{{ $key }}" @checked(in_array($key, $filters['flag'], true)) x-on:change="$refs.f.submit()" class="{{ $box }}"> {{ $label }}
+                                <input type="checkbox" name="flag[]" value="{{ $key }}" @checked(in_array($key, $filters['flag'], true) || ($key === 'offer' && ! empty($offers))) x-on:change="$refs.f.submit()" class="{{ $box }}"> {{ $label }}
                             </label>
                         @endforeach
                     </div>

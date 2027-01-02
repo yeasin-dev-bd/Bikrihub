@@ -46,7 +46,7 @@ final class SectionTypes
         'shield' => 'Original product',
         'phone' => 'Phone support',
         'star' => 'Top rated',
-        'leaf' => 'Natural',
+        'leaf' => 'Quality',
         'clock' => 'Fast delivery',
     ];
 
@@ -157,7 +157,7 @@ final class SectionTypes
             'swatches' => [
                 'label' => 'Colours and sizes',
                 'group' => 'sell',
-                'description' => 'Shows the colours, sizes or flavours the product comes in, with a photo or a colour dot.',
+                'description' => 'Shows the colours or sizes the product comes in, with a photo or a colour dot.',
                 'fields' => [
                     'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 200],
                     'text' => ['type' => 'textarea', 'label' => 'Text', 'max' => 400],
@@ -176,18 +176,18 @@ final class SectionTypes
                 'description' => 'The checkout: customers choose quantities and order without leaving the page.',
                 'fields' => [
                     'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 200],
-                    'note' => ['type' => 'textarea', 'label' => 'Note under the heading', 'max' => 400, 'help' => 'e.g. ঢাকার ভিতরে ডেলিভারি চার্জ ৬০ টাকা, বাইরে ১২০ টাকা।'],
+                    'note' => ['type' => 'textarea', 'label' => 'Note under the heading', 'max' => 400, 'help' => 'e.g. ডেলিভারি চার্জ অর্ডারের সময় দেখানো হবে।'],
                     'button_text' => ['type' => 'text', 'label' => 'Order button text', 'max' => 60],
                 ],
             ],
             'pricing' => [
-                'label' => 'Package prices',
+                'label' => 'Price options',
                 'group' => 'sell',
-                'description' => 'Compare packages, e.g. 1 kg / 2 kg / 5 kg.',
+                'description' => 'Compare options, e.g. 1 pc / 2 pcs / combo.',
                 'fields' => [
                     'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 200],
-                    'rows' => ['type' => 'list', 'label' => 'Packages', 'max_items' => 8, 'fields' => [
-                        'label' => ['type' => 'text', 'label' => 'Package', 'required' => true, 'max' => 120],
+                    'rows' => ['type' => 'list', 'label' => 'Options', 'max_items' => 8, 'fields' => [
+                        'label' => ['type' => 'text', 'label' => 'Option', 'required' => true, 'max' => 120],
                         'price' => ['type' => 'text', 'label' => 'Price text (e.g. ৳1,200)', 'required' => true, 'max' => 40],
                         'note' => ['type' => 'text', 'label' => 'Note (e.g. Free delivery)', 'max' => 120],
                     ]],

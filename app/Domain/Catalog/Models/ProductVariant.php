@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * One purchasable combination of a variable product, e.g. "5 Ltr".
+ * One purchasable combination of a variable product, e.g. "Size L".
  * `stock` is changed only through InventoryService (not mass assignable).
  *
  * @property int $id

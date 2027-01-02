@@ -207,7 +207,7 @@
                             @if ($d['amount'] > 0)<div class="flex justify-between text-emerald-700"><dt>{{ $d['label'] }}</dt><dd>-{{ Money::format($d['amount']) }}</dd></div>@endif
                         @endforeach
                         <div class="flex justify-between">
-                            <dt class="text-[#646464]">{{ __('Delivery cost') }} @if ($zone)<span class="text-[#999]">({{ $zone->label() }})</span>@endif <span class="block text-[12px] text-[#999]">Inside Dhaka ৳60 · Dhaka Suburbs (Sub City) ৳100 · Outside Dhaka ৳120</span></dt>
+                            <dt class="text-[#646464]">{{ __('Delivery cost') }} @if ($zone)<span class="text-[#999]">({{ $zone->label() }})</span>@endif @php $zoneLine = \App\Domain\Shipping\Models\DeliveryZone::query()->orderBy('position')->get()->map(fn ($z) => $z->label().' '.Money::format($z->charge))->implode(' · '); @endphp @if ($zoneLine)<span class="block text-[12px] text-[#999]">{{ $zoneLine }}</span>@endif</dt>
                             <dd class="text-[#232930]">{{ $quote->deliveryCharge === null ? __('Select district') : ($quote->deliveryCharge === 0 ? __('Free') : Money::format($quote->deliveryCharge)) }}</dd>
                         </div>
                         <div class="flex justify-between border-t border-stone-100 pt-4 text-[17px] font-semibold text-[#232930]"><dt>{{ __('Total') }}</dt><dd>{{ Money::format($quote->total()) }}</dd></div>
